@@ -1,7 +1,9 @@
 manifest_version: "1.0"
 project:
   name: go-exons
-  version: 0.44.1
+  version: 0.45.0
+# v0.45.0 (vAudience/aigentverse#549): requirements.resources[].binding {coordinate, label} - a corpus pinned in the
+# definition; kind corpus + scope org only, coordinate printable ASCII no "://" <=256, label no control chars.
 # v0.44.1 (vAudience/aigentverse#487): docs only - recommended_agents is a prompt's or a mosaic's (schema + Spec doc).
 # v0.44.0 (vAudience/aigentverse#258): InputOption gains UnmarshalYAML/UnmarshalJSON — a select option may be a
 # bare string (`options: [a, b]`, also associate_with) = {Value: s}, Label empty; an empty/blank bare string is
