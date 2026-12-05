@@ -136,6 +136,23 @@ func TestResourceRequirementsValidate(t *testing.T) {
 		{"kind leading digit", res(ResourceRequirement{Ref: "r", Kind: "2corpus"}), ErrMsgRequirementResourceKindForm},
 		{"kind with a space", res(ResourceRequirement{Ref: "r", Kind: "my corpus"}), ErrMsgRequirementResourceKindForm},
 		{"ref is a coordinate", res(ResourceRequirement{Ref: "s3://tenant-42/docs", Kind: "corpus"}), ErrMsgRequirementResourceCoordinate},
+		// --- binding (v0.45.0, vAudience/aigentverse#549)
+		{"binding on a corpus", res(ResourceRequirement{Ref: "r", Kind: ResourceKindCorpus, Binding: &ResourceBinding{Coordinate: "corpus_8kQw2", Label: "Termin-Coach Wissensbasis"}}), ""},
+		{"binding at explicit org scope", res(ResourceRequirement{Ref: "r", Kind: ResourceKindCorpus, Scope: RequirementScopeOrg, Binding: &ResourceBinding{Coordinate: "corpus_x"}}), ""},
+		{"binding coordinate at the length bound", res(ResourceRequirement{Ref: "r", Kind: ResourceKindCorpus, Binding: &ResourceBinding{Coordinate: strings.Repeat("c", MaxResourceBindingCoordinateLen)}}), ""},
+		{"binding coordinate over the length bound", res(ResourceRequirement{Ref: "r", Kind: ResourceKindCorpus, Binding: &ResourceBinding{Coordinate: strings.Repeat("c", MaxResourceBindingCoordinateLen+1)}}), ErrMsgRequirementFieldTooLong},
+		{"binding on a folder", res(ResourceRequirement{Ref: "r", Kind: "folder", Binding: &ResourceBinding{Coordinate: "f_1"}}), ErrMsgRequirementResourceBindingKind},
+		{"binding on an mcp_server", res(ResourceRequirement{Ref: "r", Kind: "mcp_server", Binding: &ResourceBinding{Coordinate: "srv"}}), ErrMsgRequirementResourceBindingKind},
+		{"binding at user scope", res(ResourceRequirement{Ref: "r", Kind: ResourceKindCorpus, Scope: RequirementScopeUser, Binding: &ResourceBinding{Coordinate: "corpus_x"}}), ErrMsgRequirementResourceBindingScope},
+		{"binding at per_call scope", res(ResourceRequirement{Ref: "r", Kind: ResourceKindCorpus, Scope: RequirementScopePerCall, Binding: &ResourceBinding{Coordinate: "corpus_x"}}), ErrMsgRequirementResourceBindingScope},
+		{"binding coordinate empty", res(ResourceRequirement{Ref: "r", Kind: ResourceKindCorpus, Binding: &ResourceBinding{}}), ErrMsgRequirementResourceBindingCoordEmpty},
+		{"binding coordinate with a space", res(ResourceRequirement{Ref: "r", Kind: ResourceKindCorpus, Binding: &ResourceBinding{Coordinate: "corpus x"}}), ErrMsgRequirementResourceBindingCoordForm},
+		{"binding coordinate with a newline", res(ResourceRequirement{Ref: "r", Kind: ResourceKindCorpus, Binding: &ResourceBinding{Coordinate: "corpus\nx"}}), ErrMsgRequirementResourceBindingCoordForm},
+		{"binding coordinate non-ASCII", res(ResourceRequirement{Ref: "r", Kind: ResourceKindCorpus, Binding: &ResourceBinding{Coordinate: "corpus_ä"}}), ErrMsgRequirementResourceBindingCoordForm},
+		{"binding coordinate is a URL", res(ResourceRequirement{Ref: "r", Kind: ResourceKindCorpus, Binding: &ResourceBinding{Coordinate: "https://kb.example/corpus_x"}}), ErrMsgRequirementResourceBindingCoordForm},
+		{"binding label with a newline", res(ResourceRequirement{Ref: "r", Kind: ResourceKindCorpus, Binding: &ResourceBinding{Coordinate: "corpus_x", Label: "a\nb"}}), ErrMsgRequirementResourceBindingLabel},
+		{"binding label with a C1 control", res(ResourceRequirement{Ref: "r", Kind: ResourceKindCorpus, Binding: &ResourceBinding{Coordinate: "corpus_x", Label: "a\u0085b"}}), ErrMsgRequirementResourceBindingLabel},
+		{"binding label 513 characters", res(ResourceRequirement{Ref: "r", Kind: ResourceKindCorpus, Binding: &ResourceBinding{Coordinate: "corpus_x", Label: strings.Repeat("ä", 513)}}), ErrMsgRequirementFieldTooLong},
 		// The coordinate sentence wins over the shape complaint: an author who pasted
 		// a location into kind needs to be told where it goes.
 		{"kind is a coordinate", res(ResourceRequirement{Ref: "r", Kind: "s3://corpus"}), ErrMsgRequirementResourceCoordinate},
@@ -239,6 +256,18 @@ func TestResourceRequirementsClone(t *testing.T) {
 	assert.Equal(t, "r", orig.Resources[0].Ref, "clone must be independent")
 }
 
+// A Binding is a pointer: a shallow copy would let an edit of the clone's pin
+// rewrite the original's (v0.45.0).
+func TestResourceRequirementsCloneCopiesTheBinding(t *testing.T) {
+	orig := &SpecRequirements{Resources: []ResourceRequirement{{Ref: "r", Kind: ResourceKindCorpus, Binding: &ResourceBinding{Coordinate: "corpus_a", Label: "A"}}}}
+	clone := orig.Clone()
+	require.NotNil(t, clone.Resources[0].Binding)
+	assert.NotSame(t, orig.Resources[0].Binding, clone.Resources[0].Binding)
+	clone.Resources[0].Binding.Coordinate = "corpus_b"
+	assert.Equal(t, "corpus_a", orig.Resources[0].Binding.Coordinate)
+	assert.Nil(t, (&SpecRequirements{Resources: []ResourceRequirement{{Ref: "r", Kind: "folder"}}}).Clone().Resources[0].Binding)
+}
+
 // TestResourceRequirementsSurviveEveryFullExport is the v0.27.0 lesson applied to
 // the new list: a typed value that no export writes survives Parse and dies at
 // Serialize. Every full-export path is driven and re-parsed — never
@@ -248,6 +277,7 @@ func TestResourceRequirementsSurviveEveryFullExport(t *testing.T) {
 	want := []ResourceRequirement{
 		{Ref: "product-docs", Kind: "corpus", Access: ResourceAccessRead, Scope: RequirementScopeOrg, Purpose: "grounding"},
 		{Ref: "scratch", Kind: "folder", Access: ResourceAccessWrite},
+		{Ref: "methods", Kind: ResourceKindCorpus, Binding: &ResourceBinding{Coordinate: "corpus_8kQw2", Label: "Methodenkoffer"}},
 	}
 	spec := &Spec{
 		Name:         "grounded",

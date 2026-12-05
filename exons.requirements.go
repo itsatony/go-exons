@@ -3,6 +3,7 @@ package exons
 import (
 	"regexp"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -139,6 +140,106 @@ type ResourceRequirement struct {
 	Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
 	// Purpose is optional human prose: why the definition needs the resource.
 	Purpose string `yaml:"purpose,omitempty" json:"purpose,omitempty"`
+	// Binding optionally PINS the resource to a concrete coordinate in the
+	// definition itself (v0.45.0, vAudience/aigentverse#549). Only a kind in
+	// ResourceBindingKinds may carry one, and only at org scope. See
+	// ResourceBinding for why this is the one sanctioned exception to "ref is a
+	// logical name, never the coordinate".
+	Binding *ResourceBinding `yaml:"binding,omitempty" json:"binding,omitempty"`
+}
+
+// ResourceKindCorpus is the one resource kind exons knows by name: a document
+// corpus (a knowledge base). It is named only because it is the one kind that
+// may carry a definition-pinned Binding; exons still interprets nothing else
+// about it.
+const ResourceKindCorpus = "corpus"
+
+// ResourceBindingKinds are the kinds whose requirement may carry a Binding.
+// Every other kind refuses one, so a pin is never silently accepted and then
+// ignored by a runtime that does not read it.
+var ResourceBindingKinds = []string{ResourceKindCorpus}
+
+// MaxResourceBindingCoordinateLen bounds ResourceBinding.Coordinate, in bytes
+// (the coordinate is printable ASCII, so bytes and characters agree).
+const MaxResourceBindingCoordinateLen = 256
+
+// ResourceBindingCoordinatePattern is the shape of ResourceBinding.Coordinate:
+// one or more printable ASCII characters, no space. The schema states the same
+// pattern; the agreement test holds the two together.
+const ResourceBindingCoordinatePattern = `^[!-~]+$`
+
+var resourceBindingCoordinateRegex = regexp.MustCompile(ResourceBindingCoordinatePattern)
+
+// ResourceBinding pins a resource requirement to one concrete coordinate inside
+// the definition (v0.45.0, vAudience/aigentverse#549): the knowledge base an
+// agent is built around, versioned and reviewed with the agent rather than held
+// in a workspace binding every agent naming the same ref shares.
+//
+// ⚠ IT IS THE ONE SANCTIONED EXCEPTION to keeping tenant-specific locations out
+// of a portable definition, and it is bounded on purpose:
+//   - only a kind in ResourceBindingKinds (a corpus) — never a server, folder or
+//     toolset;
+//   - only at org scope — a user- or per_call-scoped resource is resolved per
+//     person, which a value fixed in the document contradicts;
+//   - Coordinate is an OPAQUE ID the runtime resolves, never a URL (no "://"),
+//     printable ASCII without spaces — so it cannot carry a signed link or a
+//     credential;
+//   - it GRANTS NOTHING: the runtime decides at every call whether the person
+//     running the definition may read the coordinate.
+//
+// A registry that sees a Binding prefers it over its workspace binding for the
+// same ref. Every reader of the definition (and of an export of it) sees the
+// coordinate and the label.
+type ResourceBinding struct {
+	// Coordinate is REQUIRED: the runtime's own id of the resource (for a
+	// corpus, the knowledge base's id).
+	Coordinate string `yaml:"coordinate" json:"coordinate"`
+	// Label is optional display text naming the resource for a person. It is
+	// never used to resolve anything.
+	Label string `yaml:"label,omitempty" json:"label,omitempty"`
+}
+
+// Clone returns a copy of the binding (nil-safe).
+func (b *ResourceBinding) Clone() *ResourceBinding {
+	if b == nil {
+		return nil
+	}
+	cp := *b
+	return &cp
+}
+
+// isResourceBindingKind reports whether kind may carry a Binding.
+func isResourceBindingKind(kind string) bool {
+	for _, k := range ResourceBindingKinds {
+		if k == kind {
+			return true
+		}
+	}
+	return false
+}
+
+// validate checks a binding against the requirement that carries it.
+func (b *ResourceBinding) validate(res ResourceRequirement) error {
+	if !isResourceBindingKind(res.Kind) {
+		return NewSpecValidationError(ErrMsgRequirementResourceBindingKind, res.Ref)
+	}
+	if res.EffectiveScope() != RequirementScopeOrg {
+		return NewSpecValidationError(ErrMsgRequirementResourceBindingScope, res.Ref)
+	}
+	if b.Coordinate == "" {
+		return NewSpecValidationError(ErrMsgRequirementResourceBindingCoordEmpty, res.Ref)
+	}
+	if len(b.Coordinate) > MaxResourceBindingCoordinateLen || requirementFieldTooLong(b.Label) {
+		return NewSpecValidationError(ErrMsgRequirementFieldTooLong, res.Ref)
+	}
+	if !resourceBindingCoordinateRegex.MatchString(b.Coordinate) ||
+		strings.Contains(b.Coordinate, requirementCoordinateMarker) {
+		return NewSpecValidationError(ErrMsgRequirementResourceBindingCoordForm, res.Ref)
+	}
+	if strings.ContainsFunc(b.Label, unicode.IsControl) {
+		return NewSpecValidationError(ErrMsgRequirementResourceBindingLabel, res.Ref)
+	}
+	return nil
 }
 
 // EffectiveAccess returns the access this requirement resolves to: the
@@ -198,7 +299,8 @@ func isValidRequirementScope(scope string) bool {
 // Validate checks the requirements block shape: non-empty capabilities/refs,
 // capability and ref uniqueness, and a valid scope enum on every entry — and,
 // for resources, a non-empty kind in ResourceKindPattern's shape, a valid
-// access enum, and no coordinate ("://") in ref or kind; and the environment
+// access enum, no coordinate ("://") in ref or kind, and a Binding only where
+// ResourceBinding allows one; and the environment
 // block (EnvironmentRequirement.Validate). A nil Requirements is valid (the
 // block is optional). Whether an environment is allowed on the document's TYPE
 // is Spec.Validate's call — a prompt refuses it.
@@ -291,15 +393,20 @@ func (r *SpecRequirements) validateResources() error {
 		if !isValidRequirementScope(res.Scope) {
 			return NewSpecValidationError(ErrMsgRequirementScopeInvalid, res.Ref)
 		}
+		if res.Binding != nil {
+			if err := res.Binding.validate(res); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }
 
 // Clone returns a deep copy of the SpecRequirements block. copy() is a true deep
-// copy for the three lists because MCPRequirement, CredentialRequirement and
-// ResourceRequirement are all-scalar value types; if any gains a slice/map/pointer
-// field, switch to per-element deep copies (as Spec.Clone does) to preserve the
-// deep-copy guarantee. Environment carries a slice and has its own Clone.
+// copy for MCP and credentials because MCPRequirement and CredentialRequirement
+// are all-scalar value types; ResourceRequirement carries a *ResourceBinding
+// since v0.45.0, so resources are copied per element (cloneResources).
+// Environment carries a slice and has its own Clone.
 func (r *SpecRequirements) Clone() *SpecRequirements {
 	if r == nil {
 		return nil
@@ -313,10 +420,7 @@ func (r *SpecRequirements) Clone() *SpecRequirements {
 		clone.Credentials = make([]CredentialRequirement, len(r.Credentials))
 		copy(clone.Credentials, r.Credentials)
 	}
-	if r.Resources != nil {
-		clone.Resources = make([]ResourceRequirement, len(r.Resources))
-		copy(clone.Resources, r.Resources)
-	}
+	clone.Resources = cloneResources(r.Resources)
 	clone.Environment = r.Environment.Clone()
 	if r.ResourceModes != nil {
 		clone.ResourceModes = make(map[string]ResourceMode, len(r.ResourceModes))
@@ -325,6 +429,19 @@ func (r *SpecRequirements) Clone() *SpecRequirements {
 		}
 	}
 	return clone
+}
+
+// cloneResources deep-copies a resources list (nil stays nil, empty stays empty).
+func cloneResources(res []ResourceRequirement) []ResourceRequirement {
+	if res == nil {
+		return nil
+	}
+	out := make([]ResourceRequirement, len(res))
+	for i, r := range res {
+		r.Binding = r.Binding.Clone()
+		out[i] = r
+	}
+	return out
 }
 
 // ValidateRequirements validates the spec's requirements block (shape, ref

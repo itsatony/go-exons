@@ -66,7 +66,11 @@ forbids) and `listed` with no entry of the kind (that is `none` spelled as a lis
   wherever the definition is shared.
 
 go-exons attaches no meaning to a resource `kind` beyond its shape (`ResourceKindPattern`);
-`corpus`, `toolset` and `mcp_server` are conventions of the runtimes that bind them.
+`corpus`, `toolset` and `mcp_server` are conventions of the runtimes that bind them. The one
+exception (v0.45.0): a `corpus` entry may PIN its knowledge base in the definition with
+`binding: {coordinate, label}`, which a registry prefers over its workspace binding for that ref.
+Only `corpus`, only at scope org; the coordinate is the runtime's opaque id, never a URL, and grants
+nothing.
 
 ## Editing these fields without damaging the document
 

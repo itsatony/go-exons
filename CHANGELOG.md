@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-06
+
+vAudience/aigentverse#549 (owner ruling 2026-12-05, from a customer request): an agent records the knowledge
+base it is built around IN its definition, versioned and reviewed with it.
+
+### Added
+
+- **`requirements.resources[].binding`** — `ResourceRequirement.Binding *ResourceBinding` with `Coordinate`
+  (required) and `Label` (optional, display only). A registry prefers it over its workspace binding for the
+  same ref. Bounded on purpose: only on kind `corpus` (`ResourceKindCorpus`, `ResourceBindingKinds`), only at
+  scope org; the coordinate is printable ASCII without spaces (`ResourceBindingCoordinatePattern`), at most
+  `MaxResourceBindingCoordinateLen` (256) bytes, never containing `://`; the label has no control characters
+  and at most 512 characters. Each refusal has its own message (`ErrMsgRequirementResourceBinding*`).
+- Schema: `$defs/ResourceBinding`, and `ResourceRequirement` allows `binding` only with `kind: corpus` and an
+  empty or `org` scope (`if`/`then`). Twelve agreement rows.
+
+### Changed
+
+- `SpecRequirements.Clone` and `SetRequirementsResources` copy resources per element, so a clone's binding is
+  independent of the original's.
+
 ## [0.44.1] - 2026-11-26
 
 vAudience/aigentverse#487: documentation only. `recommended_agents` is described as "a prompt's or a mosaic's" in

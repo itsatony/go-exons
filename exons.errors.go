@@ -288,6 +288,13 @@ const (
 	// coordinate and needs to know where it goes instead.
 	ErrMsgRequirementResourceCoordinate = "requirements.resources[] ref and kind must be logical names, not coordinates: a concrete location (anything containing \"://\") belongs in a registry binding, never in a portable definition"
 
+	// requirements.resources[].binding validation messages (v0.45.0, vAudience/aigentverse#549).
+	ErrMsgRequirementResourceBindingKind       = "requirements.resources[].binding is allowed only on a resource of kind corpus"
+	ErrMsgRequirementResourceBindingScope      = "requirements.resources[].binding is allowed only at scope org: a user- or per_call-scoped resource is resolved per person, never pinned in the definition"
+	ErrMsgRequirementResourceBindingCoordEmpty = "requirements.resources[].binding.coordinate must not be empty"
+	ErrMsgRequirementResourceBindingCoordForm  = "requirements.resources[].binding.coordinate must be the resource's id: printable ASCII with no spaces and never a URL (\"://\")"
+	ErrMsgRequirementResourceBindingLabel      = "requirements.resources[].binding.label must be one line of text without control characters"
+
 	// requirements.environment validation messages (v0.33.0, go-exons#4).
 	ErrMsgEnvironmentCodeExecution = "requirements.environment.code_execution must be: required or optional"
 	ErrMsgEnvironmentNetwork       = "requirements.environment.network must be: required, optional or none"

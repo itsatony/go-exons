@@ -77,11 +77,7 @@ func SetToolsAllow(names []string) SourceEdit {
 // SetRequirementsResources replaces requirements.resources with res. nil removes the key; an
 // empty non-nil slice writes `resources: []`.
 func SetRequirementsResources(res []ResourceRequirement) SourceEdit {
-	var cp []ResourceRequirement
-	if res != nil {
-		cp = make([]ResourceRequirement, len(res))
-		copy(cp, res)
-	}
+	cp := cloneResources(res)
 	return SourceEdit{
 		path: []string{SpecFieldRequirements, RequirementsFieldResources}, value: cp, remove: cp == nil,
 		apply: func(s *Spec) {

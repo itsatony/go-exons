@@ -652,6 +652,40 @@
           "type": "string",
           "description": "Why the definition needs the resource (human prose).",
           "maxLength": 512
+        },
+        "binding": {
+          "$ref": "#/$defs/ResourceBinding"
+        }
+      },
+      "if": { "required": ["binding"] },
+      "then": {
+        "properties": {
+          "kind": { "const": "corpus" },
+          "scope": { "enum": ["", "org"] }
+        }
+      }
+    },
+    "ResourceBinding": {
+      "type": "object",
+      "description": "Pins the resource to one concrete coordinate inside the definition (v0.45.0): only on kind corpus and at scope org. The coordinate is the runtime's opaque id of the resource, never a URL; it grants nothing (the runtime decides at every call whether the person running the definition may read it). Every reader of the definition sees the coordinate and the label.",
+      "required": ["coordinate"],
+      "additionalProperties": false,
+      "properties": {
+        "coordinate": {
+          "type": "string",
+          "description": "The runtime's id of the resource (for a corpus, the knowledge base's id). Printable ASCII, no spaces, never a URL.",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[!-~]+$",
+          "not": {
+            "pattern": "://"
+          }
+        },
+        "label": {
+          "type": "string",
+          "description": "Optional display text naming the resource for a person; never used to resolve anything. One line, no control characters.",
+          "maxLength": 512,
+          "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$"
         }
       }
     },

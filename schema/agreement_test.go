@@ -85,14 +85,14 @@ var divergenceVocabulary = map[string]divergenceDirection{
 }
 
 // Corpus floors. The corpus is hand-listed, so its size is the thing a careless
-// edit shrinks; each floor is the count at v0.44.0 (raised with the bare-string option rows; v0.43.0 with the speech rows; v0.42.0 with the media/realtime rows; v0.40.0 raised from v0.33.0's with the resource_modes and allow-list rows; v0.33.0 raised v0.31.0's with the
+// edit shrinks; each floor is the count at v0.45.0 (raised with the resource binding rows; v0.44.0 with the bare-string option rows; v0.43.0 with the speech rows; v0.42.0 with the media/realtime rows; v0.40.0 raised from v0.33.0's with the resource_modes and allow-list rows; v0.33.0 raised v0.31.0's with the
 // requirements.environment rows) and is lowered only with a reason. Every declared reason must also be exercised by at least one row
 // (TestSchemaAndParserAgree's reverse axis), or the vocabulary holds dead entries.
 const (
-	agreementCorpusFloor         = 130
-	agreementAgreeRowsFloor      = 92
+	agreementCorpusFloor         = 142
+	agreementAgreeRowsFloor      = 103
 	agreementParserStricterFloor = 5
-	agreementSchemaStricterFloor = 33
+	agreementSchemaStricterFloor = 34
 )
 
 // agreementCase is one document and the verdict EACH instrument must return for it.
@@ -245,6 +245,20 @@ func agreementCorpus() []agreementCase {
 		agree("resource purpose 513 characters", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      purpose: "+strings.Repeat("p", 513)+"\n"), false),
 		diverge("resource ref duplicated", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n    - ref: r\n      kind: folder\n"), true, false, parserOnlyUniqueness),
 		diverge("resource entry with an unknown key", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      uri: x\n"), false, true, schemaStricterClosed),
+
+		// --- requirements.resources[].binding (v0.45.0, vAudience/aigentverse#549).
+		agree("binding on a corpus", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        coordinate: corpus_8kQw2\n        label: Wissensbasis\n"), true),
+		agree("binding at scope org", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      scope: org\n      binding:\n        coordinate: corpus_x\n"), true),
+		agree("binding on a folder", agent("requirements:\n  resources:\n    - ref: r\n      kind: folder\n      binding:\n        coordinate: f1\n"), false),
+		agree("binding at scope user", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      scope: user\n      binding:\n        coordinate: corpus_x\n"), false),
+		agree("binding coordinate missing", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        label: x\n"), false),
+		agree("binding coordinate with a space", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        coordinate: \"corpus x\"\n"), false),
+		agree("binding coordinate non-ASCII", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        coordinate: corpus_ä\n"), false),
+		agree("binding coordinate is a URL", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        coordinate: https://kb/x\n"), false),
+		agree("binding coordinate 256 characters", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        coordinate: "+strings.Repeat("c", 256)+"\n"), true),
+		agree("binding coordinate 257 characters", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        coordinate: "+strings.Repeat("c", 257)+"\n"), false),
+		agree("binding label with a newline", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        coordinate: corpus_x\n        label: \"a\\nb\"\n"), false),
+		diverge("binding with an unknown key", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        coordinate: corpus_x\n        url: y\n"), false, true, schemaStricterClosed),
 
 		// --- the type-specific prohibitions, each with the AGENT control that proves
 		// the prohibition is about the type and not about the block.
