@@ -89,10 +89,10 @@ var divergenceVocabulary = map[string]divergenceDirection{
 // requirements.environment rows) and is lowered only with a reason. Every declared reason must also be exercised by at least one row
 // (TestSchemaAndParserAgree's reverse axis), or the vocabulary holds dead entries.
 const (
-	agreementCorpusFloor         = 142
+	agreementCorpusFloor         = 143
 	agreementAgreeRowsFloor      = 103
 	agreementParserStricterFloor = 5
-	agreementSchemaStricterFloor = 34
+	agreementSchemaStricterFloor = 35
 )
 
 // agreementCase is one document and the verdict EACH instrument must return for it.
@@ -258,6 +258,7 @@ func agreementCorpus() []agreementCase {
 		agree("binding coordinate 256 characters", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        coordinate: "+strings.Repeat("c", 256)+"\n"), true),
 		agree("binding coordinate 257 characters", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        coordinate: "+strings.Repeat("c", 257)+"\n"), false),
 		agree("binding label with a newline", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        coordinate: corpus_x\n        label: \"a\\nb\"\n"), false),
+		diverge("binding null on a folder", agent("requirements:\n  resources:\n    - ref: r\n      kind: folder\n      binding: ~\n"), false, true, schemaStricterNull),
 		diverge("binding with an unknown key", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        coordinate: corpus_x\n        url: y\n"), false, true, schemaStricterClosed),
 
 		// --- the type-specific prohibitions, each with the AGENT control that proves
