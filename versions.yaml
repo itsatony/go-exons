@@ -1,7 +1,8 @@
 manifest_version: "1.0"
 project:
   name: go-exons
-  version: 0.46.0
+  version: 0.46.1
+# v0.46.1: the release of v0.46.0's content. ⚠ v0.46.0 is a MIS-TAG on v0.45.0's commit — never pin it.
 # v0.46.0 (vAudience/aigentverse#580, atlas#1294): execution.fallbacks []ModelRef{provider, model} - an ordered model
 # PREFERENCE after provider/model; Config.ModelPreference() is what a runtime walks; ValidateFallbacks (from
 # ValidateStrict only) = primary model needed, <=8, non-blank, no pair twice; Merge: a layer naming a model replaces

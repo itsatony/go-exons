@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.46.0] - 2026-12-08
+## [0.46.1] - 2026-12-08
+
+⚠ **v0.46.0 is a MIS-TAG — never pin it.** It was pushed by mistake on the commit of v0.45.0 (a failed merge was
+followed by the tag step) and, the repository being public, may be cached by the module proxy; a pushed tag is never
+moved. v0.46.1 is the release described under 0.46.0 below.
+
+## [0.46.0] - 2026-12-08 (MIS-TAG: the tag carries v0.45.0's code; the content below shipped as v0.46.1)
 
 vAudience/aigentverse#580, vAudience/atlas#1294 (owner priority): a platform agent must work in every organisation,
 whatever its data-protection setting. A definition used to name ONE model, so an organisation whose setting excluded it

@@ -528,7 +528,7 @@ gemini, _ := exec.ProviderFormat("gemini")
 
 Supported providers: OpenAI, Anthropic, Gemini, vLLM, Mistral, Cohere.
 
-### Model preference (`fallbacks`, v0.46.0)
+### Model preference (`fallbacks`, v0.46.1)
 
 A definition can name an ordered **preference** instead of a single model. The runtime runs the first model the
 organisation's data-protection setting admits and the fleet serves; the document declares and never resolves.
