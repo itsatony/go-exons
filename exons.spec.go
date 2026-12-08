@@ -367,7 +367,8 @@ func (s *Spec) Validate() error {
 // (ToolsConfig.Validate — non-empty, unique, at most MaxToolAllowEntries) and, since
 // v0.42.0, the media/realtime engine blocks (MediaConfig.Validate, RealtimeConfig.Validate
 // — a present block names a non-empty provider and model) and, since v0.43.0, the same rule for
-// speech: (SpeechConfig.Validate).
+// speech: (SpeechConfig.Validate) and, since v0.46.0, execution.fallbacks
+// (execution.Config.ValidateFallbacks).
 //
 // ⛔ Parse stays tolerant on purpose (v0.40.0 review H3): a reader that refused a stored document
 // over a duplicate allow entry would lose an agent that works, on nothing more than a library bump.
@@ -391,7 +392,12 @@ func (s *Spec) ValidateStrict() error {
 		return err
 	}
 	// v0.43.0: the same rule for speech:, which until then was checked by nothing in Go.
-	return s.Speech.Validate()
+	if err := s.Speech.Validate(); err != nil {
+		return err
+	}
+	// v0.46.0: execution.fallbacks — a primary to fall back from, non-blank unique entries, at
+	// most execution.MaxFallbacks (aigentverse#580). Writer-side for the same reason as the above.
+	return s.Execution.ValidateFallbacks()
 }
 
 // ValidateOptional performs validation only if the spec has enough fields to

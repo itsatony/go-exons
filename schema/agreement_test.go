@@ -56,6 +56,9 @@ const (
 	// stored half-filled one must still load (go-exons#20); speech joined in v0.43.0
 	// (unchecked since v0.27.0, so the same reasoning holds).
 	schemaStricterEngineRefs = "schema-stricter: media/realtime/speech provider+model are checked by ValidateStrict, not Parse"
+	// schemaStricterFallbacks: an execution.fallbacks entry must name a non-blank provider and model, and the
+	// list holds at most 8 — stated by the schema, checked in Go by ValidateStrict only (v0.46.0, aigentverse#580).
+	schemaStricterFallbacks = "schema-stricter: execution.fallbacks entries and length are checked by ValidateStrict, not Parse"
 )
 
 // divergenceDirection is which instrument is the stricter one for a reason.
@@ -82,17 +85,18 @@ var divergenceVocabulary = map[string]divergenceDirection{
 	schemaStricterScalar:     schemaStricter,
 	schemaStricterToolLists:  schemaStricter,
 	schemaStricterEngineRefs: schemaStricter,
+	schemaStricterFallbacks:  schemaStricter,
 }
 
 // Corpus floors. The corpus is hand-listed, so its size is the thing a careless
-// edit shrinks; each floor is the count at v0.45.0 (raised with the resource binding rows; v0.44.0 with the bare-string option rows; v0.43.0 with the speech rows; v0.42.0 with the media/realtime rows; v0.40.0 raised from v0.33.0's with the resource_modes and allow-list rows; v0.33.0 raised v0.31.0's with the
+// edit shrinks; each floor is the count at v0.46.0 (raised with the execution.fallbacks rows; v0.45.0 with the resource binding rows; v0.44.0 with the bare-string option rows; v0.43.0 with the speech rows; v0.42.0 with the media/realtime rows; v0.40.0 raised from v0.33.0's with the resource_modes and allow-list rows; v0.33.0 raised v0.31.0's with the
 // requirements.environment rows) and is lowered only with a reason. Every declared reason must also be exercised by at least one row
 // (TestSchemaAndParserAgree's reverse axis), or the vocabulary holds dead entries.
 const (
-	agreementCorpusFloor         = 143
-	agreementAgreeRowsFloor      = 103
+	agreementCorpusFloor         = 151
+	agreementAgreeRowsFloor      = 107
 	agreementParserStricterFloor = 5
-	agreementSchemaStricterFloor = 35
+	agreementSchemaStricterFloor = 39
 )
 
 // agreementCase is one document and the verdict EACH instrument must return for it.
@@ -192,6 +196,15 @@ func agreementCorpus() []agreementCase {
 		diverge("mcp server tools duplicated", agent("tools:\n  mcp_servers:\n    - name: s\n      url: https://mcp.example.com/mcp\n      tools: [x, x]\n"), false, true, schemaStricterToolLists),
 		diverge("mcp server tools empty entry", agent("tools:\n  mcp_servers:\n    - name: s\n      url: https://mcp.example.com/mcp\n      tools: [\"\"]\n"), false, true, schemaStricterToolLists),
 
+		// --- execution.fallbacks, the ordered model preference (v0.46.0, aigentverse#580).
+		agree("execution fallbacks", agent("execution:\n  provider: bedrock\n  model: eu.anthropic.claude-haiku-5-5\n  fallbacks:\n    - {provider: vllm, model: qwen36-nvfp4}\n    - {provider: vllm, model: Qwen3.5-35B-A3B-FP8}\n"), true),
+		agree("execution fallbacks empty list", agent("execution:\n  model: m\n  fallbacks: []\n"), true),
+		agree("execution fallbacks not a list", agent("execution:\n  model: m\n  fallbacks: vllm\n"), false),
+		agree("execution fallbacks duplicate (a writer rule only)", agent("execution:\n  provider: vllm\n  model: q\n  fallbacks:\n    - {provider: vllm, model: q}\n"), true),
+		diverge("execution fallback without model", agent("execution:\n  model: m\n  fallbacks:\n    - {provider: vllm}\n"), false, true, schemaStricterFallbacks),
+		diverge("execution fallback blank provider", agent("execution:\n  model: m\n  fallbacks:\n    - {provider: \" \", model: q}\n"), false, true, schemaStricterFallbacks),
+		diverge("execution fallbacks over eight", agent("execution:\n  model: m\n  fallbacks:\n"+strings.Repeat("    - {provider: p, model: q}\n", 9)), false, true, schemaStricterFallbacks),
+		diverge("execution fallback unknown key", agent("execution:\n  model: m\n  fallbacks:\n    - {provider: vllm, model: q, weight: 2}\n"), false, true, schemaStricterClosed),
 		// --- media / realtime engine defaults (v0.42.0, go-exons#20).
 		agree("media all three sub-blocks", agent("media:\n  image: {provider: openai, model: gpt-image-2}\n  video: {provider: google, model: veo-3}\n  audio: {provider: elevenlabs, model: music-v1, voice: rachel}\n"), true),
 		agree("media empty mapping", agent("media: {}\n"), true),

@@ -30,6 +30,13 @@ func (e *Config) Merge(other *Config) *Config {
 	if other.Model != "" {
 		result.Model = other.Model
 	}
+	// v0.46.0: the fallbacks belong to the model they follow. A layer that names its own model (or
+	// provider) replaces the list — with its own, or with none — so a skill override that swaps the
+	// model never inherits a preference written for another one; a layer that writes only a list
+	// replaces the list.
+	if other.Provider != "" || other.Model != "" || other.Fallbacks != nil {
+		result.Fallbacks = cloneFallbacks(other.Fallbacks)
+	}
 
 	// Pointer overrides
 	result.Temperature = coalesceFloat64Ptr(other.Temperature, result.Temperature)

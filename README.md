@@ -528,6 +528,34 @@ gemini, _ := exec.ProviderFormat("gemini")
 
 Supported providers: OpenAI, Anthropic, Gemini, vLLM, Mistral, Cohere.
 
+### Model preference (`fallbacks`, v0.46.0)
+
+A definition can name an ordered **preference** instead of a single model. The runtime runs the first model the
+organisation's data-protection setting admits and the fleet serves; the document declares and never resolves.
+
+```yaml
+execution:
+  provider: bedrock
+  model: eu.anthropic.claude-haiku-5-5   # preference 1
+  fallbacks:                             # then these, in order
+    - { provider: vllm, model: qwen36-nvfp4 }
+    - { provider: vllm, model: Qwen3.5-35B-A3B-FP8 }
+```
+
+```go
+for _, ref := range spec.Execution.ModelPreference() { // primary first, blanks and repeats dropped
+	if admitted(ref.Provider, ref.Model) {
+		return ref
+	}
+}
+```
+
+`Spec.ValidateStrict` (the writer's gate) refuses a list without a primary `model`, more than `execution.MaxFallbacks`
+(8) entries, a blank entry, and a pair named twice (the primary counts); `Parse` does not, so a stored document still
+loads. The block's other parameters apply to whichever entry runs. A layer merged over the block that names its own
+model replaces the list. `SetExecutionFallbacks` edits it through `PatchSource`. A reader before v0.46.0 ignores the key
+and runs the primary.
+
 ## Working with Specs
 
 ### Parse & Validate

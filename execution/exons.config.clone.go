@@ -78,6 +78,7 @@ func (e *Config) Clone() *Config {
 		clone.MaxCompletionTokens = &v
 	}
 	clone.ReasoningEffort = e.ReasoningEffort
+	clone.Fallbacks = cloneFallbacks(e.Fallbacks)
 	if e.TopA != nil {
 		v := *e.TopA
 		clone.TopA = &v

@@ -328,7 +328,7 @@ const (
 	ErrMsgPatchSourceInvalid    = "source document does not parse"
 	ErrMsgPatchEditInvalid      = "invalid edit"
 	ErrMsgPatchUnsupportedShape = "frontmatter shape is not editable in place"
-	ErrMsgPatchResultInvalid    = "patched document fails Parse or Spec.ValidateStrict (which adds the tool allow-list rules — non-empty, unique, at most MaxToolAllowEntries — and a non-empty provider and model on every media/realtime engine block)"
+	ErrMsgPatchResultInvalid    = "patched document fails Parse or Spec.ValidateStrict (which adds the tool allow-list rules — non-empty, unique, at most MaxToolAllowEntries — a non-empty provider and model on every media/realtime engine block, and the execution.fallbacks rules)"
 	ErrMsgPatchSelfCheck        = "patched document does not decode to the original with the edits applied"
 	ErrMsgPatchSelfCheckDetail  = "the decoded result differs from the expected one at"
 	ErrMsgPatchMultiLineQuoted  = "the edited entry holds a quoted scalar spanning several lines; edit it by hand"

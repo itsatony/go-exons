@@ -339,6 +339,12 @@ const (
 	ErrMsgTopKInvalid           = "top_k must be non-negative"
 	ErrMsgThinkingBudgetInvalid = "thinking.budget_tokens must be positive"
 
+	// execution.fallbacks writer rules (v0.46.0, ValidateFallbacks)
+	ErrMsgFallbacksWithoutPrimary = "execution.fallbacks needs execution.model: a fallback follows a primary model"
+	ErrMsgFallbacksTooMany        = "execution.fallbacks has more than MaxFallbacks (8) entries"
+	ErrMsgFallbackBlank           = "every execution.fallbacks entry needs a non-blank provider and model"
+	ErrMsgFallbackDuplicate       = "execution.fallbacks names a model twice (the primary counts)"
+
 	// Inference parameter validation messages
 	ErrMsgMinPOutOfRange              = "min_p must be between 0.0 and 1.0"
 	ErrMsgRepetitionPenaltyOutOfRange = "repetition_penalty must be greater than 0.0"
