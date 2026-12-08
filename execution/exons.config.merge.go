@@ -9,7 +9,7 @@ package execution
 //	agent definition (base) -> skill override (resolved) -> runtime override (SkillRef.Execution)
 //
 // Each layer is merged left-to-right: base.Merge(skillOverride).Merge(runtimeOverride).
-// For each field, the rightmost non-nil/non-zero value wins — except Fallbacks (v0.46.0), which belongs
+// For each field, the rightmost non-nil/non-zero value wins — except Fallbacks (v0.46.1), which belongs
 // to the model it follows: a layer naming its own provider or model replaces the list (with its own or
 // none), so a runtime override must not restate the base model if it means to keep the base's list.
 func (e *Config) Merge(other *Config) *Config {
@@ -32,7 +32,7 @@ func (e *Config) Merge(other *Config) *Config {
 	if other.Model != "" {
 		result.Model = other.Model
 	}
-	// v0.46.0: the fallbacks belong to the model they follow. A layer that names its own model (or
+	// v0.46.1: the fallbacks belong to the model they follow. A layer that names its own model (or
 	// provider) replaces the list — with its own, or with none — so a skill override that swaps the
 	// model never inherits a preference written for another one; a layer that writes only a list
 	// replaces the list.

@@ -2,7 +2,7 @@ package execution
 
 import "strings"
 
-// ⭐ WHY `fallbacks` EXISTS (v0.46.0, vAudience/aigentverse#580, vAudience/atlas#1294).
+// ⭐ WHY `fallbacks` EXISTS (v0.46.1, vAudience/aigentverse#580, vAudience/atlas#1294).
 //
 // A definition used to name ONE model. An organisation whose data-protection setting does not admit
 // that model (a winery set "EU member states only" + "only vAI-operated models", and the platform's
@@ -11,7 +11,7 @@ import "strings"
 // each entry in order. The RUNTIME decides which entry runs — the first one the organisation admits
 // and the fleet serves — so the document declares and never resolves.
 //
-// ⛔ ADDITIVE FOR GO READERS. A Go reader built before v0.46.0 decodes execution: non-strictly, so it
+// ⛔ ADDITIVE FOR GO READERS. A Go reader built before v0.46.1 decodes execution: non-strictly, so it
 // drops the unknown key and keeps running the single pin exactly as before. Two consumers are NOT
 // covered, so a writer emits the key only after they repin: a validator of the v0.45 published schema
 // (ExecutionConfig is closed, so it refuses the key) and an older consumer that REWRITES a document

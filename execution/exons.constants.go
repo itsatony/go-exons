@@ -339,7 +339,7 @@ const (
 	ErrMsgTopKInvalid           = "top_k must be non-negative"
 	ErrMsgThinkingBudgetInvalid = "thinking.budget_tokens must be positive"
 
-	// execution.fallbacks writer rules (v0.46.0, ValidateFallbacks)
+	// execution.fallbacks writer rules (v0.46.1, ValidateFallbacks)
 	ErrMsgFallbacksWithoutPrimary = "execution.fallbacks needs execution.provider and execution.model written: a fallback follows a primary model"
 	ErrMsgFallbacksTooMany        = "execution.fallbacks has more entries than execution.MaxFallbacks allows"
 	ErrMsgFallbackBlank           = "every execution.fallbacks entry needs a non-blank provider and model"

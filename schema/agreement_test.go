@@ -57,7 +57,7 @@ const (
 	// (unchecked since v0.27.0, so the same reasoning holds).
 	schemaStricterEngineRefs = "schema-stricter: media/realtime/speech provider+model are checked by ValidateStrict, not Parse"
 	// schemaStricterFallbacks: an execution.fallbacks entry must name a non-blank provider and model, and the
-	// list holds at most 8 — stated by the schema, checked in Go by ValidateStrict only (v0.46.0, aigentverse#580).
+	// list holds at most 8 — stated by the schema, checked in Go by ValidateStrict only (v0.46.1, aigentverse#580).
 	schemaStricterFallbacks = "schema-stricter: execution.fallbacks entries and length are checked by ValidateStrict, not Parse"
 )
 
@@ -89,7 +89,7 @@ var divergenceVocabulary = map[string]divergenceDirection{
 }
 
 // Corpus floors. The corpus is hand-listed, so its size is the thing a careless
-// edit shrinks; each floor is the count at v0.46.0 (raised with the execution.fallbacks rows; v0.45.0 with the resource binding rows; v0.44.0 with the bare-string option rows; v0.43.0 with the speech rows; v0.42.0 with the media/realtime rows; v0.40.0 raised from v0.33.0's with the resource_modes and allow-list rows; v0.33.0 raised v0.31.0's with the
+// edit shrinks; each floor is the count at v0.46.1 (raised with the execution.fallbacks rows; v0.45.0 with the resource binding rows; v0.44.0 with the bare-string option rows; v0.43.0 with the speech rows; v0.42.0 with the media/realtime rows; v0.40.0 raised from v0.33.0's with the resource_modes and allow-list rows; v0.33.0 raised v0.31.0's with the
 // requirements.environment rows) and is lowered only with a reason. Every declared reason must also be exercised by at least one row
 // (TestSchemaAndParserAgree's reverse axis), or the vocabulary holds dead entries.
 const (
@@ -196,7 +196,7 @@ func agreementCorpus() []agreementCase {
 		diverge("mcp server tools duplicated", agent("tools:\n  mcp_servers:\n    - name: s\n      url: https://mcp.example.com/mcp\n      tools: [x, x]\n"), false, true, schemaStricterToolLists),
 		diverge("mcp server tools empty entry", agent("tools:\n  mcp_servers:\n    - name: s\n      url: https://mcp.example.com/mcp\n      tools: [\"\"]\n"), false, true, schemaStricterToolLists),
 
-		// --- execution.fallbacks, the ordered model preference (v0.46.0, aigentverse#580).
+		// --- execution.fallbacks, the ordered model preference (v0.46.1, aigentverse#580).
 		agree("execution fallbacks", agent("execution:\n  provider: bedrock\n  model: eu.anthropic.claude-haiku-5-5\n  fallbacks:\n    - {provider: vllm, model: qwen36-nvfp4}\n    - {provider: vllm, model: Qwen3.5-35B-A3B-FP8}\n"), true),
 		agree("execution fallbacks empty list", agent("execution:\n  model: m\n  fallbacks: []\n"), true),
 		agree("execution fallbacks not a list", agent("execution:\n  model: m\n  fallbacks: vllm\n"), false),

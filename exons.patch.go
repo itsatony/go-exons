@@ -152,7 +152,7 @@ func SetExecutionReasoningEffort(effort string) SourceEdit {
 	return executionEdit(ExecutionFieldReasoningEffort, effort, func(c *execution.Config, v string) { c.ReasoningEffort = v })
 }
 
-// SetExecutionFallbacks replaces execution.fallbacks with refs, in order (v0.46.0,
+// SetExecutionFallbacks replaces execution.fallbacks with refs, in order (v0.46.1,
 // aigentverse#580). nil or empty REMOVES the key: an empty preference says nothing, so it is never
 // written. Entries are refused on the RESULT (Spec.ValidateStrict → ValidateFallbacks): blank,
 // duplicated, more than execution.MaxFallbacks, or no execution.model to fall back from.

@@ -132,7 +132,7 @@ func TestFallbacksMerge(t *testing.T) {
 	}
 }
 
-// TestFallbacksYAMLShape pins the wire spelling and that a decoder before v0.46.0 — modelled by a
+// TestFallbacksYAMLShape pins the wire spelling and that a decoder before v0.46.1 — modelled by a
 // struct without the field — drops the key rather than failing (the additive claim).
 func TestFallbacksYAMLShape(t *testing.T) {
 	src := "provider: bedrock\nmodel: m\nfallbacks:\n  - provider: vllm\n    model: q\n"
