@@ -553,7 +553,7 @@ for _, ref := range spec.Execution.ModelPreference() { // primary first, blanks 
 `Spec.ValidateStrict` (the writer's gate) refuses a list without a written primary `provider` and `model`, more than `execution.MaxFallbacks`
 (8) entries, a blank entry, and a pair named twice (the primary counts); `Parse` does not, so a stored document still
 loads. The block's other parameters apply to whichever entry runs. A layer merged over the block that names its own
-model replaces the list. `SetExecutionFallbacks` edits it through `PatchSource`. A Go reader before v0.46.0 ignores the
+model replaces the list. `SetExecutionFallbacks` edits it through `PatchSource`. A Go reader before v0.46.1 ignores the
 key and runs the primary; a validator of an older published schema refuses it and an older rewriting consumer drops
 it, so those update before any writer emits the key.
 
