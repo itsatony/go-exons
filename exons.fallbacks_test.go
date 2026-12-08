@@ -82,9 +82,10 @@ func TestPatchSource_ExecutionFallbacksRefusals(t *testing.T) {
 		src  string
 		refs []execution.ModelRef
 	}{
-		"no primary model": {unpinned, []execution.ModelRef{{Provider: "vllm", Model: "x"}}},
-		"blank entry":      {pinned, []execution.ModelRef{{Provider: "vllm"}}},
-		"repeats primary":  {pinned, []execution.ModelRef{{Provider: "vllm", Model: "q"}}},
+		"no primary model":    {unpinned, []execution.ModelRef{{Provider: "vllm", Model: "x"}}},
+		"no primary provider": {"---\nname: a\ndescription: d\ntype: agent\nexecution:\n  model: q\n---\nbody\n", []execution.ModelRef{{Provider: "vllm", Model: "x"}}},
+		"blank entry":         {pinned, []execution.ModelRef{{Provider: "vllm"}}},
+		"repeats primary":     {pinned, []execution.ModelRef{{Provider: "vllm", Model: "q"}}},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

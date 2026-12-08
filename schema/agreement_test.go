@@ -93,8 +93,8 @@ var divergenceVocabulary = map[string]divergenceDirection{
 // requirements.environment rows) and is lowered only with a reason. Every declared reason must also be exercised by at least one row
 // (TestSchemaAndParserAgree's reverse axis), or the vocabulary holds dead entries.
 const (
-	agreementCorpusFloor         = 151
-	agreementAgreeRowsFloor      = 107
+	agreementCorpusFloor         = 152
+	agreementAgreeRowsFloor      = 108
 	agreementParserStricterFloor = 5
 	agreementSchemaStricterFloor = 39
 )
@@ -200,6 +200,7 @@ func agreementCorpus() []agreementCase {
 		agree("execution fallbacks", agent("execution:\n  provider: bedrock\n  model: eu.anthropic.claude-haiku-5-5\n  fallbacks:\n    - {provider: vllm, model: qwen36-nvfp4}\n    - {provider: vllm, model: Qwen3.5-35B-A3B-FP8}\n"), true),
 		agree("execution fallbacks empty list", agent("execution:\n  model: m\n  fallbacks: []\n"), true),
 		agree("execution fallbacks not a list", agent("execution:\n  model: m\n  fallbacks: vllm\n"), false),
+		agree("execution fallbacks without a primary (a writer rule only)", agent("execution:\n  fallbacks:\n    - {provider: vllm, model: q}\n"), true),
 		agree("execution fallbacks duplicate (a writer rule only)", agent("execution:\n  provider: vllm\n  model: q\n  fallbacks:\n    - {provider: vllm, model: q}\n"), true),
 		diverge("execution fallback without model", agent("execution:\n  model: m\n  fallbacks:\n    - {provider: vllm}\n"), false, true, schemaStricterFallbacks),
 		diverge("execution fallback blank provider", agent("execution:\n  model: m\n  fallbacks:\n    - {provider: \" \", model: q}\n"), false, true, schemaStricterFallbacks),

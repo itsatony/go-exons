@@ -10,7 +10,8 @@ type Config struct {
 	Model string `yaml:"model,omitempty" json:"model,omitempty"`
 	// Fallbacks is the ordered preference after Provider/Model (v0.46.0, aigentverse#580): a runtime
 	// runs the first model of ModelPreference() the organisation admits and the fleet serves. Written
-	// rules (ValidateFallbacks) are the writer's; a reader before v0.46.0 ignores the key and runs the pin.
+	// rules (ValidateFallbacks) are the writer's; a Go reader before v0.46.0 ignores the key and runs the pin
+	// (a v0.45 schema validator refuses it, an older rewriting consumer drops it — see exons.config.fallbacks.go).
 	Fallbacks []ModelRef `yaml:"fallbacks,omitempty" json:"fallbacks,omitempty"`
 
 	// Common inference parameters

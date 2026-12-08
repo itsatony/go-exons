@@ -11,9 +11,11 @@ import "strings"
 // each entry in order. The RUNTIME decides which entry runs — the first one the organisation admits
 // and the fleet serves — so the document declares and never resolves.
 //
-// ⛔ ADDITIVE BY CONSTRUCTION. A reader built before v0.46.0 decodes execution: non-strictly, so it
-// drops the unknown key and keeps running the single pin exactly as before. No rollout order breaks a
-// reader. ⛔ The inference parameters (temperature, reasoning_effort, …) belong to the BLOCK and apply to
+// ⛔ ADDITIVE FOR GO READERS. A Go reader built before v0.46.0 decodes execution: non-strictly, so it
+// drops the unknown key and keeps running the single pin exactly as before. Two consumers are NOT
+// covered, so a writer emits the key only after they repin: a validator of the v0.45 published schema
+// (ExecutionConfig is closed, so it refuses the key) and an older consumer that REWRITES a document
+// through the struct (Parse → Serialize), which silently drops the list. ⛔ The inference parameters (temperature, reasoning_effort, …) belong to the BLOCK and apply to
 // whichever entry runs; a provider ignores one it does not support, as it always has.
 
 // MaxFallbacks bounds execution.fallbacks. A preference longer than this is a catalogue, not a
@@ -39,30 +41,36 @@ func (r ModelRef) blank() bool {
 }
 
 // ModelPreference returns the models this block names, in the order a runtime should try them: the
-// primary (provider, model) first — its provider is GetEffectiveProvider when none is written —
-// then each fallbacks entry. Blank entries are skipped and a repeated pair is kept only at its first
-// position, so a runtime can walk the result without re-checking it. nil when the block names no
-// model at all. The runtime decides which entry RUNS (the first one the organisation admits and the
-// fleet serves); this function only orders them.
+// primary first, then each fallbacks entry. The primary is kept whenever `model` is written: its provider
+// is the WRITTEN one, else GetEffectiveProvider's inference, else "" — never dropped for an unknown
+// provider (a vLLM or Bedrock id infers nothing, and dropping it would run the first fallback as if it
+// were the pin). A fallbacks entry needs both halves; a blank entry is skipped, and a repeated pair is
+// kept only at its first position. nil when the block names no model at all. The runtime decides which
+// entry RUNS (the first one the organisation admits and the fleet serves); this function only orders them.
 func (e *Config) ModelPreference() []ModelRef {
 	if e == nil {
 		return nil
 	}
 	out := make([]ModelRef, 0, 1+len(e.Fallbacks))
 	seen := make(map[string]struct{}, 1+len(e.Fallbacks))
-	add := func(r ModelRef) {
-		if r.blank() {
-			return
+	if strings.TrimSpace(e.Model) != "" {
+		provider := e.Provider
+		if provider == "" {
+			provider = e.GetEffectiveProvider()
 		}
-		if _, dup := seen[r.key()]; dup {
-			return
-		}
-		seen[r.key()] = struct{}{}
-		out = append(out, r)
+		primary := ModelRef{Provider: provider, Model: e.Model}
+		seen[primary.key()] = struct{}{}
+		out = append(out, primary)
 	}
-	add(ModelRef{Provider: e.GetEffectiveProvider(), Model: e.Model})
 	for _, f := range e.Fallbacks {
-		add(f)
+		if f.blank() {
+			continue
+		}
+		if _, dup := seen[f.key()]; dup {
+			continue
+		}
+		seen[f.key()] = struct{}{}
+		out = append(out, f)
 	}
 	if len(out) == 0 {
 		return nil
@@ -72,19 +80,24 @@ func (e *Config) ModelPreference() []ModelRef {
 
 // ValidateFallbacks is the WRITER's rule for execution.fallbacks, run by exons.Spec.ValidateStrict
 // (never by Parse, so a stored document with a half-written list still loads): a list needs a primary
-// model to fall back FROM; each entry names a non-blank provider and model; no pair appears twice,
-// the primary included; at most MaxFallbacks entries. A nil block or an empty list is valid.
+// to fall back FROM, written in full — `provider` AND `model`, never an inferred provider, so the rule
+// and the runtime's order never depend on a heuristic over unrelated parameters; each entry names a
+// non-blank provider and model; no pair appears twice, the primary included, compared as WRITTEN; at
+// most MaxFallbacks entries. A nil block or an empty list is valid.
+//
+// ⚠ PatchSource runs ValidateStrict on its RESULT, so a stored document whose list breaks a rule blocks
+// every PatchSource edit until the list is repaired — the same contract as tools.allow.
 func (e *Config) ValidateFallbacks() error {
 	if e == nil || len(e.Fallbacks) == 0 {
 		return nil
 	}
-	if strings.TrimSpace(e.Model) == "" {
+	if strings.TrimSpace(e.Provider) == "" || strings.TrimSpace(e.Model) == "" {
 		return NewConfigValidationError(ErrMsgFallbacksWithoutPrimary)
 	}
 	if len(e.Fallbacks) > MaxFallbacks {
 		return NewConfigValidationError(ErrMsgFallbacksTooMany)
 	}
-	seen := map[string]struct{}{ModelRef{Provider: e.GetEffectiveProvider(), Model: e.Model}.key(): {}}
+	seen := map[string]struct{}{ModelRef{Provider: e.Provider, Model: e.Model}.key(): {}}
 	for _, f := range e.Fallbacks {
 		if f.blank() {
 			return NewConfigValidationError(ErrMsgFallbackBlank)

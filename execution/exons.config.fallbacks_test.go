@@ -37,6 +37,8 @@ func TestModelPreference(t *testing.T) {
 		{"primary provider inferred", &Config{Model: "gpt-4o", Fallbacks: refs("vllm", "q")},
 			[]ModelRef{{Provider: (&Config{Model: "gpt-4o"}).GetEffectiveProvider(), Model: "gpt-4o"}, {Provider: "vllm", Model: "q"}}},
 		{"no primary: fallbacks alone", &Config{Fallbacks: refs("vllm", "q")}, refs("vllm", "q")},
+		{"un-inferable primary is KEPT with an empty provider, never dropped", &Config{Model: "qwen36-nvfp4", Fallbacks: refs("vllm", "b")},
+			[]ModelRef{{Provider: "", Model: "qwen36-nvfp4"}, {Provider: "vllm", Model: "b"}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -65,10 +67,13 @@ func TestValidateFallbacks(t *testing.T) {
 		{"at the bound", &Config{Provider: "q", Model: "m", Fallbacks: many(MaxFallbacks)}, ""},
 		{"over the bound", &Config{Provider: "q", Model: "m", Fallbacks: many(MaxFallbacks + 1)}, ErrMsgFallbacksTooMany},
 		{"no primary model", &Config{Provider: "bedrock", Fallbacks: refs("vllm", "a")}, ErrMsgFallbacksWithoutPrimary},
-		{"blank model", &Config{Model: "m", Fallbacks: refs("vllm", " ")}, ErrMsgFallbackBlank},
-		{"blank provider", &Config{Model: "m", Fallbacks: refs("", "a")}, ErrMsgFallbackBlank},
+		{"no written primary provider", &Config{Model: "qwen36-nvfp4", Fallbacks: refs("vllm", "a")}, ErrMsgFallbacksWithoutPrimary},
+		{"an inferred provider is not written", &Config{Model: "gpt-4o", Fallbacks: refs("openai", "gpt-4o")}, ErrMsgFallbacksWithoutPrimary},
+		{"duplicate judged as written, never by inference", &Config{Provider: "vllm", Model: "q", MinP: new(float64), Fallbacks: refs("scaleway", "q")}, ""},
+		{"blank model", &Config{Provider: "p", Model: "m", Fallbacks: refs("vllm", " ")}, ErrMsgFallbackBlank},
+		{"blank provider", &Config{Provider: "p", Model: "m", Fallbacks: refs("", "a")}, ErrMsgFallbackBlank},
 		{"repeats the primary", &Config{Provider: "vllm", Model: "a", Fallbacks: refs("vllm", "a")}, ErrMsgFallbackDuplicate},
-		{"repeats an entry", &Config{Model: "m", Fallbacks: refs("vllm", "a", "vllm", "a")}, ErrMsgFallbackDuplicate},
+		{"repeats an entry", &Config{Provider: "p", Model: "m", Fallbacks: refs("vllm", "a", "vllm", "a")}, ErrMsgFallbackDuplicate},
 		{"same model, other provider is not a repeat", &Config{Provider: "vllm", Model: "a", Fallbacks: refs("scaleway", "a")}, ""},
 	}
 	for _, tt := range tests {
@@ -86,6 +91,12 @@ func TestValidateFallbacks(t *testing.T) {
 
 // TestFallbacksAreNotAParseRule pins the writer/reader split: Validate (run by Parse) never looks at
 // the list, so a stored document with a half-written preference still loads.
+// TestMaxFallbacksIsTheSchemaBound: the schema's ExecutionConfig.fallbacks maxItems repeats this number
+// (the agreement row "over eight" holds the two in step); a change here changes both.
+func TestMaxFallbacksIsTheSchemaBound(t *testing.T) {
+	assert.Equal(t, 8, MaxFallbacks)
+}
+
 func TestFallbacksAreNotAParseRule(t *testing.T) {
 	assert.NoError(t, (&Config{Fallbacks: refs("", "")}).Validate())
 }

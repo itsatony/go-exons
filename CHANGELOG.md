@@ -18,13 +18,15 @@ had every chat refused although it admitted a usable model. The model is now an 
 - **`execution.fallbacks`** — `execution.Config.Fallbacks []execution.ModelRef` (`{provider, model}`), the models to try
   after `provider`/`model`, in order. The runtime runs the first one the organisation admits and the fleet serves; the
   document declares and never resolves. The block's inference parameters apply to whichever entry runs.
-- **`execution.Config.ModelPreference()`** — the ordered list a runtime walks: the primary (its provider inferred by
-  `GetEffectiveProvider` when unwritten), then each fallback; blank entries skipped, a repeated pair kept only at its
-  first position, nil when nothing is named.
+- **`execution.Config.ModelPreference()`** — the ordered list a runtime walks: the primary whenever `model` is written
+  (its provider the written one, else `GetEffectiveProvider`'s inference, else `""` — never dropped), then each
+  fallback; blank entries skipped, a repeated pair kept only at its first position, nil when nothing is named.
 - **`execution.Config.ValidateFallbacks()`**, run by `Spec.ValidateStrict` (the writer's gate, never `Parse`): the list
   needs a primary `model`, at most `execution.MaxFallbacks` (8) entries, each with a non-blank provider and model, and
   no pair twice, the primary included (`ErrMsgFallbacksWithoutPrimary`, `ErrMsgFallbacksTooMany`,
-  `ErrMsgFallbackBlank`, `ErrMsgFallbackDuplicate`). Pairs are compared verbatim.
+  `ErrMsgFallbackBlank`, `ErrMsgFallbackDuplicate`). Pairs are compared verbatim, as written. Since `PatchSource`
+  runs `ValidateStrict` on its result, a stored list breaking a rule blocks every patch until it is repaired (as
+  `tools.allow` already does).
 - **`SetExecutionFallbacks(refs)`** — a `PatchSource` edit; nil or empty removes the key.
 - Schema: `ExecutionConfig.fallbacks` (`maxItems: 8`) over `$defs/ExecutionModelRef` (closed, non-blank provider and
   model). Eight agreement rows and a new divergence reason (`schemaStricterFallbacks`).
@@ -37,8 +39,11 @@ had every chat refused although it admitted a usable model. The model is now an 
 
 ### Compatibility
 
-- Additive. A reader built before v0.46.0 decodes `execution:` non-strictly, drops the unknown key and runs the
-  single pin exactly as before.
+- Additive for Go readers: one built before v0.46.0 decodes `execution:` non-strictly, drops the unknown key and
+  runs the single pin exactly as before.
+- ⚠ Not additive for two consumers, so a writer emits the key only after they update: a validator of the v0.45
+  published schema (`ExecutionConfig` is closed and refuses `fallbacks`), and an older consumer that REWRITES a
+  document through the struct (Parse → Serialize / ExportFull), which silently drops the list.
 
 ## [0.45.0] - 2026-12-06
 
