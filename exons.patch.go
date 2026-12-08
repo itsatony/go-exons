@@ -152,6 +152,30 @@ func SetExecutionReasoningEffort(effort string) SourceEdit {
 	return executionEdit(ExecutionFieldReasoningEffort, effort, func(c *execution.Config, v string) { c.ReasoningEffort = v })
 }
 
+// SetExecutionFallbacks replaces execution.fallbacks with refs, in order (v0.46.1,
+// aigentverse#580). nil or empty REMOVES the key: an empty preference says nothing, so it is never
+// written. Entries are refused on the RESULT (Spec.ValidateStrict → ValidateFallbacks): blank,
+// duplicated, more than execution.MaxFallbacks, or no execution.model to fall back from.
+func SetExecutionFallbacks(refs []execution.ModelRef) SourceEdit {
+	var cp []execution.ModelRef
+	if len(refs) > 0 {
+		cp = make([]execution.ModelRef, len(refs))
+		copy(cp, refs)
+	}
+	return SourceEdit{
+		path: []string{SpecFieldExecution, ExecutionFieldFallbacks}, value: cp, remove: cp == nil,
+		apply: func(s *Spec) {
+			if s.Execution == nil {
+				if cp == nil {
+					return
+				}
+				s.Execution = &execution.Config{}
+			}
+			s.Execution.Fallbacks = cp
+		},
+	}
+}
+
 func executionEdit(field, v string, set func(*execution.Config, string)) SourceEdit {
 	return SourceEdit{
 		path: []string{SpecFieldExecution, field}, value: v, remove: v == "",

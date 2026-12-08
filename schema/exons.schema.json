@@ -976,6 +976,24 @@
         }
       }
     },
+    "ExecutionModelRef": {
+      "type": "object",
+      "description": "One entry of execution.fallbacks: a provider and a model in its namespace, matched VERBATIM by the executing system's catalogue (go-exons v0.46.1).",
+      "additionalProperties": false,
+      "required": ["provider", "model"],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "description": "LLM provider identifier, the same open vocabulary as ExecutionConfig.provider. Non-blank.",
+          "pattern": "\\S"
+        },
+        "model": {
+          "type": "string",
+          "description": "Model identifier in the provider's namespace. Non-blank.",
+          "pattern": "\\S"
+        }
+      }
+    },
     "MediaModelRef": {
       "type": "object",
       "description": "One engine: a provider and a model in that provider's namespace. Free-form on purpose — not the ExecutionConfig.provider vocabulary, which names LLM providers and carries no media-only vendor.",
@@ -1121,6 +1139,14 @@
         "model": {
           "type": "string",
           "description": "Model identifier (e.g. 'gpt-4', 'claude-sonnet-4-5')."
+        },
+        "fallbacks": {
+          "type": "array",
+          "description": "The ordered model PREFERENCE after provider/model (go-exons v0.46.1, aigentverse#580): a runtime runs the first model of ModelPreference() — the primary, then these in order — that the organisation admits and the fleet serves. The document declares and never resolves. The inference parameters of this block apply to whichever entry runs. Writer rules (Spec.ValidateStrict): needs provider AND model written, at most 8 entries (execution.MaxFallbacks), each non-blank, no pair twice (the primary counts, as written). A Go reader before v0.46.1 ignores the key and runs the primary; a validator of an older copy of this schema refuses it, so schema consumers update before any writer emits it.",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/ExecutionModelRef"
+          }
         },
         "temperature": {
           "type": "number",

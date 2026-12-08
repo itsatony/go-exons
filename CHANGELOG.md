@@ -7,6 +7,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.46.1] - 2026-12-08
+
+⚠ **v0.46.0 is a MIS-TAG — never pin it.** It was pushed by mistake on the commit of v0.45.0 (a failed merge was
+followed by the tag step) and, the repository being public, may be cached by the module proxy; a pushed tag is never
+moved. v0.46.1 is the release described under 0.46.0 below.
+
+## [0.46.0] - 2026-12-08 (MIS-TAG: the tag carries v0.45.0's code; the content below shipped as v0.46.1)
+
+vAudience/aigentverse#580, vAudience/atlas#1294 (owner priority): a platform agent must work in every organisation,
+whatever its data-protection setting. A definition used to name ONE model, so an organisation whose setting excluded it
+had every chat refused although it admitted a usable model. The model is now an ordered PREFERENCE.
+
+### Added
+
+- **`execution.fallbacks`** — `execution.Config.Fallbacks []execution.ModelRef` (`{provider, model}`), the models to try
+  after `provider`/`model`, in order. The runtime runs the first one the organisation admits and the fleet serves; the
+  document declares and never resolves. The block's inference parameters apply to whichever entry runs.
+- **`execution.Config.ModelPreference()`** — the ordered list a runtime walks: the primary whenever `model` is written
+  (its provider the written one, else `GetEffectiveProvider`'s inference, else `""` — never dropped), then each
+  fallback; blank entries skipped, a repeated pair kept only at its first position, nil when nothing is named.
+- **`execution.Config.ValidateFallbacks()`**, run by `Spec.ValidateStrict` (the writer's gate, never `Parse`): the list
+  needs a primary `model`, at most `execution.MaxFallbacks` (8) entries, each with a non-blank provider and model, and
+  no pair twice, the primary included (`ErrMsgFallbacksWithoutPrimary`, `ErrMsgFallbacksTooMany`,
+  `ErrMsgFallbackBlank`, `ErrMsgFallbackDuplicate`). Pairs are compared verbatim, as written. Since `PatchSource`
+  runs `ValidateStrict` on its result, a stored list breaking a rule blocks every patch until it is repaired (as
+  `tools.allow` already does).
+- **`SetExecutionFallbacks(refs)`** — a `PatchSource` edit; nil or empty removes the key.
+- Schema: `ExecutionConfig.fallbacks` (`maxItems: 8`) over `$defs/ExecutionModelRef` (closed, non-blank provider and
+  model). Eight agreement rows and a new divergence reason (`schemaStricterFallbacks`).
+
+### Changed
+
+- `execution.Config.Merge`: a layer that names its own provider or model REPLACES the fallback list (with its own, or
+  with none), so a skill override that swaps the model never inherits a preference written for another one; a layer
+  that writes only a list replaces the list. `Clone` copies the list.
+
+### Compatibility
+
+- Additive for Go readers: one built before v0.46.0 decodes `execution:` non-strictly, drops the unknown key and
+  runs the single pin exactly as before.
+- ⚠ Not additive for two consumers, so a writer emits the key only after they update: a validator of the v0.45
+  published schema (`ExecutionConfig` is closed and refuses `fallbacks`), and an older consumer that REWRITES a
+  document through the struct (Parse → Serialize / ExportFull), which silently drops the list.
+
 ## [0.45.0] - 2026-12-06
 
 vAudience/aigentverse#549 (owner ruling 2026-12-05, from a customer request): an agent records the knowledge

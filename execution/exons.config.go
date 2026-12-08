@@ -8,6 +8,11 @@ type Config struct {
 	Provider string `yaml:"provider,omitempty" json:"provider,omitempty"`
 	// Model identifier (e.g., "gpt-4", "claude-sonnet-4-5")
 	Model string `yaml:"model,omitempty" json:"model,omitempty"`
+	// Fallbacks is the ordered preference after Provider/Model (v0.46.1, aigentverse#580): a runtime
+	// runs the first model of ModelPreference() the organisation admits and the fleet serves. Written
+	// rules (ValidateFallbacks) are the writer's; a Go reader before v0.46.1 ignores the key and runs the pin
+	// (a v0.45 schema validator refuses it, an older rewriting consumer drops it — see exons.config.fallbacks.go).
+	Fallbacks []ModelRef `yaml:"fallbacks,omitempty" json:"fallbacks,omitempty"`
 
 	// Common inference parameters
 	Temperature   *float64 `yaml:"temperature,omitempty" json:"temperature,omitempty"`

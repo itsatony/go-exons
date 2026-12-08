@@ -565,6 +565,8 @@ const (
 	ExecutionFieldProvider        = "provider"
 	ExecutionFieldModel           = "model"
 	ExecutionFieldReasoningEffort = "reasoning_effort"
+	// ExecutionFieldFallbacks is execution.fallbacks (v0.46.1, aigentverse#580).
+	ExecutionFieldFallbacks = "fallbacks"
 	// MediaFieldImage, MediaFieldVideo and MediaFieldAudio are the keys of
 	// MediaConfig (v0.42.0).
 	MediaFieldImage = "image"
