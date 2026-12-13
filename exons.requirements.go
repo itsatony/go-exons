@@ -55,6 +55,10 @@ const requirementCoordinateMarker = "://"
 const (
 	resourceFieldRef  = "ref"
 	resourceFieldKind = "kind"
+	// resourceToolsFieldPrefix + ref + resourceToolsFieldSuffix names one resource's tools list in a
+	// tool-name refusal (an empty, repeated or surplus entry).
+	resourceToolsFieldPrefix = "requirements.resources["
+	resourceToolsFieldSuffix = "].tools"
 )
 
 var resourceKindRegex = regexp.MustCompile(ResourceKindPattern)
@@ -146,6 +150,48 @@ type ResourceRequirement struct {
 	// ResourceBinding for why this is the one sanctioned exception to "ref is a
 	// logical name, never the coordinate".
 	Binding *ResourceBinding `yaml:"binding,omitempty" json:"binding,omitempty"`
+	// Tools NARROWS a resource to these tools of it (v0.47.0, vAudience/aigentverse#625). Only a kind in
+	// ResourceToolsKinds may carry it. nil (absent) is every tool the resource offers, exactly as before;
+	// an empty list is refused, so there is no third state ("bound, nothing usable": drop the entry, or
+	// say none in resource_modes). Names are the runtime's own tool names, compared VERBATIM: non-empty,
+	// unique, at most MaxToolAllowEntries. ⚠ A reader on an older exons ignores the key and runs the
+	// resource WIDE, so a runtime pins this release before anyone relies on the list.
+	Tools []string `yaml:"tools,omitempty" json:"tools,omitempty"`
+}
+
+// ResourceKindMCPServer is a connector: an MCP server the runtime routes to. It is named only because
+// it is the one kind that may carry Tools; exons still interprets nothing else about it.
+const ResourceKindMCPServer = "mcp_server"
+
+// ResourceToolsKinds are the kinds whose requirement may carry Tools. Every other kind refuses the
+// list, so a narrowing is never silently accepted and then ignored by a runtime that does not read it.
+var ResourceToolsKinds = []string{ResourceKindMCPServer}
+
+// isResourceToolsKind reports whether kind may carry Tools.
+func isResourceToolsKind(kind string) bool {
+	for _, k := range ResourceToolsKinds {
+		if k == kind {
+			return true
+		}
+	}
+	return false
+}
+
+// validateResourceTools judges a resource's Tools list; a nil list (absent) is not judged.
+func validateResourceTools(res ResourceRequirement) error {
+	if res.Tools == nil {
+		return nil
+	}
+	if !isResourceToolsKind(res.Kind) {
+		return NewSpecValidationError(ErrMsgRequirementResourceToolsKind, res.Ref)
+	}
+	if len(res.Tools) == 0 {
+		return NewSpecValidationError(ErrMsgRequirementResourceToolsEmpty, res.Ref)
+	}
+	if requirementFieldTooLong(res.Tools...) {
+		return NewSpecValidationError(ErrMsgRequirementFieldTooLong, res.Ref)
+	}
+	return validateToolNameList(res.Tools, resourceToolsFieldPrefix+res.Ref+resourceToolsFieldSuffix)
 }
 
 // ResourceKindCorpus is the one resource kind exons knows by name: a document
@@ -398,6 +444,9 @@ func (r *SpecRequirements) validateResources() error {
 				return err
 			}
 		}
+		if err := validateResourceTools(res); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -405,7 +454,7 @@ func (r *SpecRequirements) validateResources() error {
 // Clone returns a deep copy of the SpecRequirements block. copy() is a true deep
 // copy for MCP and credentials because MCPRequirement and CredentialRequirement
 // are all-scalar value types; ResourceRequirement carries a *ResourceBinding
-// since v0.45.0, so resources are copied per element (cloneResources).
+// since v0.45.0 and a Tools slice since v0.47.0, so resources are copied per element (cloneResources).
 // Environment carries a slice and has its own Clone.
 func (r *SpecRequirements) Clone() *SpecRequirements {
 	if r == nil {
@@ -439,6 +488,9 @@ func cloneResources(res []ResourceRequirement) []ResourceRequirement {
 	out := make([]ResourceRequirement, len(res))
 	for i, r := range res {
 		r.Binding = r.Binding.Clone()
+		if r.Tools != nil {
+			r.Tools = append(make([]string, 0, len(r.Tools)), r.Tools...)
+		}
 		out[i] = r
 	}
 	return out

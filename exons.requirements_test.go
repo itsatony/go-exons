@@ -153,6 +153,18 @@ func TestResourceRequirementsValidate(t *testing.T) {
 		{"binding label with a newline", res(ResourceRequirement{Ref: "r", Kind: ResourceKindCorpus, Binding: &ResourceBinding{Coordinate: "corpus_x", Label: "a\nb"}}), ErrMsgRequirementResourceBindingLabel},
 		{"binding label with a C1 control", res(ResourceRequirement{Ref: "r", Kind: ResourceKindCorpus, Binding: &ResourceBinding{Coordinate: "corpus_x", Label: "a\u0085b"}}), ErrMsgRequirementResourceBindingLabel},
 		{"binding label 513 characters", res(ResourceRequirement{Ref: "r", Kind: ResourceKindCorpus, Binding: &ResourceBinding{Coordinate: "corpus_x", Label: strings.Repeat("ä", 513)}}), ErrMsgRequirementFieldTooLong},
+		// --- tools (v0.47.0, vAudience/aigentverse#625)
+		{"tools on an mcp_server", res(ResourceRequirement{Ref: "connector-1", Kind: ResourceKindMCPServer, Tools: []string{"outlook_send_mail"}}), ""},
+		{"tools absent is every tool", res(ResourceRequirement{Ref: "connector-1", Kind: ResourceKindMCPServer}), ""},
+		{"tools at the entry bound", res(ResourceRequirement{Ref: "c", Kind: ResourceKindMCPServer, Tools: numberedTools(MaxToolAllowEntries)}), ""},
+		{"tools over the entry bound", res(ResourceRequirement{Ref: "c", Kind: ResourceKindMCPServer, Tools: numberedTools(MaxToolAllowEntries + 1)}), ErrMsgToolAllowTooMany},
+		{"tools on a corpus", res(ResourceRequirement{Ref: "r", Kind: ResourceKindCorpus, Tools: []string{"search"}}), ErrMsgRequirementResourceToolsKind},
+		{"tools on a folder", res(ResourceRequirement{Ref: "r", Kind: "folder", Tools: []string{"read"}}), ErrMsgRequirementResourceToolsKind},
+		{"tools empty list", res(ResourceRequirement{Ref: "c", Kind: ResourceKindMCPServer, Tools: []string{}}), ErrMsgRequirementResourceToolsEmpty},
+		{"tools empty entry", res(ResourceRequirement{Ref: "c", Kind: ResourceKindMCPServer, Tools: []string{"a", ""}}), ErrMsgToolAllowEntryEmpty},
+		{"tools repeated entry", res(ResourceRequirement{Ref: "c", Kind: ResourceKindMCPServer, Tools: []string{"a", "a"}}), ErrMsgToolAllowEntryDup},
+		{"tools entry 513 characters", res(ResourceRequirement{Ref: "c", Kind: ResourceKindMCPServer, Tools: []string{strings.Repeat("t", 513)}}), ErrMsgRequirementFieldTooLong},
+		{"tools compared verbatim, a padded twin is distinct", res(ResourceRequirement{Ref: "c", Kind: ResourceKindMCPServer, Tools: []string{"a", " a"}}), ""},
 		// The coordinate sentence wins over the shape complaint: an author who pasted
 		// a location into kind needs to be told where it goes.
 		{"kind is a coordinate", res(ResourceRequirement{Ref: "r", Kind: "s3://corpus"}), ErrMsgRequirementResourceCoordinate},
@@ -278,6 +290,7 @@ func TestResourceRequirementsSurviveEveryFullExport(t *testing.T) {
 		{Ref: "product-docs", Kind: "corpus", Access: ResourceAccessRead, Scope: RequirementScopeOrg, Purpose: "grounding"},
 		{Ref: "scratch", Kind: "folder", Access: ResourceAccessWrite},
 		{Ref: "methods", Kind: ResourceKindCorpus, Binding: &ResourceBinding{Coordinate: "corpus_8kQw2", Label: "Methodenkoffer"}},
+		{Ref: "connector-1", Kind: ResourceKindMCPServer, Tools: []string{"outlook_send_mail", "outlook_list_mail"}},
 	}
 	spec := &Spec{
 		Name:         "grounded",
@@ -354,4 +367,59 @@ func TestNonListResourcesIsAFrontmatterParseError(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), ErrMsgFrontmatterParse)
 	assert.NotContains(t, err.Error(), "requirements.resources[]")
+}
+
+// numberedTools returns n distinct tool names.
+func numberedTools(n int) []string {
+	out := make([]string, n)
+	for i := range out {
+		out[i] = "tool_" + strconv.Itoa(i)
+	}
+	return out
+}
+
+// Tools is a slice: a shallow copy would let an edit of the clone's list rewrite the original's, and
+// a copy that turned an absent list into an empty one would change "every tool" into a refusal (v0.47.0).
+func TestResourceRequirementsCloneCopiesTheTools(t *testing.T) {
+	orig := &SpecRequirements{Resources: []ResourceRequirement{{Ref: "c", Kind: ResourceKindMCPServer, Tools: []string{"a", "b"}}}}
+	clone := orig.Clone()
+	require.Equal(t, []string{"a", "b"}, clone.Resources[0].Tools)
+	clone.Resources[0].Tools[0] = "z"
+	assert.Equal(t, "a", orig.Resources[0].Tools[0], "clone must not share the backing array")
+	assert.Nil(t, (&SpecRequirements{Resources: []ResourceRequirement{{Ref: "c", Kind: ResourceKindMCPServer}}}).Clone().Resources[0].Tools,
+		"absent stays absent (every tool), never an empty list")
+}
+
+// TestResourceToolsRoundTripThroughThePatch is aigentverse#625's first acceptance line: a definition
+// narrowing a connector to one tool parses, passes ValidateStrict, and SetRequirementsResources of what
+// was parsed writes it back BYTE FOR BYTE when the list is in block style (the style the patch writes).
+// A flow-style list keeps its values and is rewritten to block style once, then stays byte-stable.
+func TestResourceToolsRoundTripThroughThePatch(t *testing.T) {
+	doc := func(tools string) string {
+		return "---\nname: mailer\ndescription: sends mail\ntype: agent\nrequirements:\n  resources:\n" +
+			"    - ref: connector-1\n      kind: mcp_server\n" + tools + "---\n\nSend the mail.\n"
+	}
+	patch := func(t *testing.T, src string) (string, []ResourceRequirement) {
+		t.Helper()
+		spec, err := Parse([]byte(src))
+		require.NoError(t, err)
+		require.NotNil(t, spec.Requirements)
+		require.NoError(t, spec.ValidateStrict())
+		out, err := PatchSource([]byte(src), SetRequirementsResources(spec.Requirements.Resources))
+		require.NoError(t, err)
+		return string(out), spec.Requirements.Resources
+	}
+	want := []ResourceRequirement{{Ref: "connector-1", Kind: ResourceKindMCPServer, Tools: []string{"outlook_send_mail"}}}
+
+	block := doc("      tools:\n        - outlook_send_mail\n")
+	out, got := patch(t, block)
+	assert.Equal(t, want, got)
+	assert.Equal(t, block, out, "a block-style list is written back byte for byte")
+
+	flow := doc("      tools: [outlook_send_mail]\n")
+	out, got = patch(t, flow)
+	assert.Equal(t, want, got)
+	assert.Equal(t, block, out, "a flow-style list keeps its values, written once in block style")
+	again, _ := patch(t, out)
+	assert.Equal(t, out, again, "and is byte-stable from then on")
 }

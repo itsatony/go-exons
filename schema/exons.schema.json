@@ -655,15 +655,39 @@
         },
         "binding": {
           "$ref": "#/$defs/ResourceBinding"
+        },
+        "tools": {
+          "type": "array",
+          "description": "Narrows the resource to these of its tools (v0.47.0): only on kind mcp_server. Absent is every tool the resource offers; an empty list is refused (drop the entry, or set the kind's resource_modes to none). Names are the runtime's own tool names, compared verbatim: non-empty, unique, at most 512. A reader on an older exons ignores the key and runs the resource wide.",
+          "minItems": 1,
+          "maxItems": 512,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
         }
       },
-      "if": { "required": ["binding"] },
-      "then": {
-        "properties": {
-          "kind": { "const": "corpus" },
-          "scope": { "enum": ["", "org"] }
+      "allOf": [
+        {
+          "if": { "required": ["binding"] },
+          "then": {
+            "properties": {
+              "kind": { "const": "corpus" },
+              "scope": { "enum": ["", "org"] }
+            }
+          }
+        },
+        {
+          "if": { "required": ["tools"] },
+          "then": {
+            "properties": {
+              "kind": { "const": "mcp_server" }
+            }
+          }
         }
-      }
+      ]
     },
     "ResourceBinding": {
       "type": "object",
