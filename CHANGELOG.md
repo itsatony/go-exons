@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-13
+
+vAudience/aigentverse#625 (owner ruling 2026-12-12: the agent editor picks single tools of a connector). A connector
+was all or nothing: a `kind: mcp_server` resource had no place for the server's tools.
+
+### Added
+
+- **`requirements.resources[].tools`** — `ResourceRequirement.Tools []string` narrows a `kind: mcp_server` resource to
+  these of the server's tools. `nil` (absent) is every tool the server offers, exactly as before. Names are the
+  runtime's own tool names, compared verbatim.
+- **`ResourceKindMCPServer`** and **`ResourceToolsKinds`** (`[mcp_server]`): the kinds that may carry the list.
+- `Validate` (and so `ValidateStrict`) refuses the list on any other kind
+  (`ErrMsgRequirementResourceToolsKind`), refuses an empty list (`ErrMsgRequirementResourceToolsEmpty`: drop the
+  entry, or set `resource_modes.mcp_server: none`), and judges entries like `tools.allow`: non-empty, unique, at most
+  512 entries, each at most 512 characters.
+- `Clone` and `SetRequirementsResources` deep-copy the list and keep absent apart from empty; every full export
+  carries it. The published schema has the same field and kind rule, with agreement rows.
+
+### Compatibility
+
+A reader on an older go-exons ignores the key and runs the connector WIDE. A runtime that interprets `mcp_server`
+resources pins v0.47.0 before anyone relies on the list.
+
 ## [0.46.1] - 2026-12-08
 
 ⚠ **v0.46.0 is a MIS-TAG — never pin it.** It was pushed by mistake on the commit of v0.45.0 (a failed merge was

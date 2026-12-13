@@ -294,6 +294,8 @@ const (
 	ErrMsgRequirementResourceBindingCoordEmpty = "requirements.resources[].binding.coordinate must not be empty"
 	ErrMsgRequirementResourceBindingCoordForm  = "requirements.resources[].binding.coordinate must be the resource's id: printable ASCII with no spaces and never a URL (\"://\")"
 	ErrMsgRequirementResourceBindingLabel      = "requirements.resources[].binding.label must be one line of text without control characters"
+	ErrMsgRequirementResourceToolsKind         = "requirements.resources[].tools is allowed only on a resource of kind mcp_server"
+	ErrMsgRequirementResourceToolsEmpty        = "requirements.resources[].tools must name at least one tool: drop the entry, or set the kind's resource_modes to none, for an agent that uses none of them"
 
 	// requirements.environment validation messages (v0.33.0, go-exons#4).
 	ErrMsgEnvironmentCodeExecution = "requirements.environment.code_execution must be: required or optional"

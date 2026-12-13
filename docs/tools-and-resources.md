@@ -11,7 +11,7 @@ list while a UI displays another.
 | `tools.mcp_servers[]` | A **URL-bound** MCP server: `name`, `url`, `transport`, optional `tools` | **Yes** — the URL | The runtime connects to the URL as written | **Declaration** (adds a server's tools); its `tools` list **narrows that one server** |
 | `tools.allow` | Allow-list over the tool names offered **from every source** (inline functions, MCP servers, tools a runtime adds itself) | No | The runtime, by exact name match | **Narrowing** only — never adds a tool |
 | `requirements.mcp[]` | An **abstract MCP capability** the definition needs (`dns-management`), with a logical credential ref and scope | No | A router maps the capability to a concrete server at runtime | **Declaration of need** (portable; adds nothing by itself) |
-| `requirements.resources[]` with `kind: mcp_server` (or any kind) | A **logical resource** the definition needs (`ref: crm-tools`, `kind: mcp_server`) | No — `://` is refused | A registry binds the ref to a concrete coordinate per workspace (e.g. aigentverse `/resource-bindings`) | **Declaration of need** — narrows nothing by itself |
+| `requirements.resources[]` with `kind: mcp_server` (or any kind) | A **logical resource** the definition needs (`ref: crm-tools`, `kind: mcp_server`) | No — `://` is refused | A registry binds the ref to a concrete coordinate per workspace (e.g. aigentverse `/resource-bindings`) | **Declaration of need**; on `kind: mcp_server` its optional `tools` (v0.47.0) **narrows that one connector** |
 | `requirements.resource_modes.<kind>` (v0.40.0) | Per kind: `all`, `listed` or `none` | No | Read through `SpecRequirements.ResourceMode(kind)` | **Narrowing**: `listed` = only the resources entries of the kind, `none` = no resource of it; absent or `all` = unrestricted |
 
 ## The two narrowings, and why each has three answers
@@ -71,6 +71,14 @@ exception (v0.45.0): a `corpus` entry may PIN its knowledge base in the definiti
 `binding: {coordinate, label}`, which a registry prefers over its workspace binding for that ref.
 Only `corpus`, only at scope org; the coordinate is the runtime's opaque id, never a URL, and grants
 nothing.
+
+The second exception (v0.47.0, vAudience/aigentverse#625): an `mcp_server` entry may NARROW its
+connector to some of the server's tools with `tools: [outlook_send_mail]`. Absent is every tool the
+server offers, as before; an empty list is refused (drop the entry, or set
+`resource_modes.mcp_server: none`). Names are the runtime's own tool names, compared verbatim. The
+list belongs to the definition, versioned and reviewed with it, never to the workspace binding that
+other definitions share. ⚠ A reader on an older go-exons ignores the key and runs the connector
+wide, so a runtime pins v0.47.0 before anyone relies on the list.
 
 ## Editing these fields without damaging the document
 

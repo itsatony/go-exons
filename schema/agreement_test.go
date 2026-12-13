@@ -89,12 +89,12 @@ var divergenceVocabulary = map[string]divergenceDirection{
 }
 
 // Corpus floors. The corpus is hand-listed, so its size is the thing a careless
-// edit shrinks; each floor is the count at v0.46.1 (raised with the execution.fallbacks rows; v0.45.0 with the resource binding rows; v0.44.0 with the bare-string option rows; v0.43.0 with the speech rows; v0.42.0 with the media/realtime rows; v0.40.0 raised from v0.33.0's with the resource_modes and allow-list rows; v0.33.0 raised v0.31.0's with the
+// edit shrinks; each floor is the count at v0.47.0 (raised with the resource tools rows; v0.46.1 with the execution.fallbacks rows; v0.45.0 with the resource binding rows; v0.44.0 with the bare-string option rows; v0.43.0 with the speech rows; v0.42.0 with the media/realtime rows; v0.40.0 raised from v0.33.0's with the resource_modes and allow-list rows; v0.33.0 raised v0.31.0's with the
 // requirements.environment rows) and is lowered only with a reason. Every declared reason must also be exercised by at least one row
 // (TestSchemaAndParserAgree's reverse axis), or the vocabulary holds dead entries.
 const (
-	agreementCorpusFloor         = 152
-	agreementAgreeRowsFloor      = 108
+	agreementCorpusFloor         = 157
+	agreementAgreeRowsFloor      = 113
 	agreementParserStricterFloor = 5
 	agreementSchemaStricterFloor = 39
 )
@@ -269,6 +269,12 @@ func agreementCorpus() []agreementCase {
 		agree("binding coordinate with a space", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        coordinate: \"corpus x\"\n"), false),
 		agree("binding coordinate non-ASCII", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        coordinate: corpus_ä\n"), false),
 		agree("binding coordinate is a URL", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        coordinate: https://kb/x\n"), false),
+		// --- requirements.resources[].tools (v0.47.0, vAudience/aigentverse#625).
+		agree("tools on an mcp_server", agent("requirements:\n  resources:\n    - ref: c\n      kind: mcp_server\n      tools: [outlook_send_mail]\n"), true),
+		agree("tools on a corpus", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      tools: [search]\n"), false),
+		agree("tools empty list", agent("requirements:\n  resources:\n    - ref: c\n      kind: mcp_server\n      tools: []\n"), false),
+		agree("tools repeated entry", agent("requirements:\n  resources:\n    - ref: c\n      kind: mcp_server\n      tools: [a, a]\n"), false),
+		agree("tools empty entry", agent("requirements:\n  resources:\n    - ref: c\n      kind: mcp_server\n      tools: [\"\"]\n"), false),
 		agree("binding coordinate 256 characters", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        coordinate: "+strings.Repeat("c", 256)+"\n"), true),
 		agree("binding coordinate 257 characters", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        coordinate: "+strings.Repeat("c", 257)+"\n"), false),
 		agree("binding label with a newline", agent("requirements:\n  resources:\n    - ref: r\n      kind: corpus\n      binding:\n        coordinate: corpus_x\n        label: \"a\\nb\"\n"), false),
