@@ -529,7 +529,8 @@ anthropic, _ := exec.ProviderFormat("anthropic")
 gemini, _ := exec.ProviderFormat("gemini")
 ```
 
-Supported providers: OpenAI, Anthropic, Gemini, vLLM, Mistral, Cohere.
+`ProviderFormat` recognizes these provider names: `openai`, `anthropic`, `google`, `gemini`, `vertex`, `vllm`, `azure`, `mistral`, and `cohere`.
+Use `execution.SerializedProviders()` to get this list. It does not restrict the `provider` field: the executor resolves that name against its own catalog.
 
 ### Model preference (`fallbacks`, v0.46.1)
 
