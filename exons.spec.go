@@ -373,7 +373,8 @@ func (s *Spec) Validate() error {
 // v0.42.0, the media/realtime engine blocks (MediaConfig.Validate, RealtimeConfig.Validate
 // — a present block names a non-empty provider and model) and, since v0.43.0, the same rule for
 // speech: (SpeechConfig.Validate) and, since v0.46.1, execution.fallbacks
-// (execution.Config.ValidateFallbacks).
+// (execution.Config.ValidateFallbacks) and, since v0.48.0, defaults: and memory.enabled (ValidateDefaults,
+// MemorySpec.ValidateEnabled).
 //
 // ⛔ Parse stays tolerant on purpose (v0.40.0 review H3): a reader that refused a stored document
 // over a duplicate allow entry would lose an agent that works, on nothing more than a library bump.
@@ -630,7 +631,7 @@ func (s *Spec) IsAgentSkillsCompatible() bool {
 		len(s.Skills) == 0 && s.Tools == nil && s.Constraints == nil && len(s.Messages) == 0 &&
 		len(s.Credentials) == 0 && s.Credential == "" &&
 		s.Memory == nil && s.Dispatch == nil && len(s.Verifications) == 0 &&
-		s.Registry == nil && s.Safety == nil
+		s.Registry == nil && s.Safety == nil && s.Defaults == nil
 }
 
 // HasMetadata returns true if this Spec has any metadata fields set

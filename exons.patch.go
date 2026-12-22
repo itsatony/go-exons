@@ -199,17 +199,20 @@ func SetDisplayName(name string) SourceEdit {
 	}
 }
 
-// SetDefaultMosaic sets defaults.mosaic to ref, one full `@org/name`; "" REMOVES the key (and defaults:
-// itself when that empties it). A wrong shape, or a document that is not an agent, is refused on the RESULT
-// (Spec.ValidateStrict). v0.48.0 (vAudience/aigentverse#670).
+// SetDefaultMosaic sets defaults.mosaic to ref, one full `@org/name`; "" REMOVES the whole defaults: block, which has
+// no other key — so it also repairs a block ValidateStrict refuses. A wrong shape, or a document that is not an
+// agent, is refused on the RESULT (Spec.ValidateStrict). v0.48.0 (vAudience/aigentverse#670).
 func SetDefaultMosaic(ref string) SourceEdit {
+	if ref == "" {
+		return SourceEdit{
+			path: []string{SpecFieldDefaults}, remove: true,
+			apply: func(s *Spec) { s.Defaults = nil },
+		}
+	}
 	return SourceEdit{
-		path: []string{SpecFieldDefaults, DefaultsFieldMosaic}, value: ref, remove: ref == "",
+		path: []string{SpecFieldDefaults, DefaultsFieldMosaic}, value: ref,
 		apply: func(s *Spec) {
 			if s.Defaults == nil {
-				if ref == "" {
-					return
-				}
 				s.Defaults = &DefaultsConfig{}
 			}
 			s.Defaults.Mosaic = ref
@@ -656,12 +659,21 @@ func patchFrontmatter(fm []byte, e SourceEdit) ([]byte, []string, error) {
 			if hasAnchorOrAlias(val) {
 				return nil, nil, newPatchError(ErrPatchUnsupportedShape, e.Path(), errors.New(ErrMsgPatchAnchor))
 			}
-			if err := setInNode(val, e.path[i+1:], leaf); err != nil {
-				return nil, nil, newPatchError(ErrPatchUnsupportedShape, e.Path(), err)
-			}
+			// ⛔ The line range is taken BEFORE the new leaf enters the node: entryLines reads each scalar's position in
+			// the TEXT, and a new quoted leaf has none, so it was refused as a multi-line scalar (v0.48.0 review).
 			start, end, err := entryLines(cur, j, indent, text.lines)
 			if err != nil {
 				return nil, nil, newPatchError(ErrPatchUnsupportedShape, e.Path(), err)
+			}
+			had := len(val.Content) > 0
+			if err := setInNode(val, e.path[i+1:], leaf); err != nil {
+				return nil, nil, newPatchError(ErrPatchUnsupportedShape, e.Path(), err)
+			}
+			if e.remove && had && len(val.Content) == 0 {
+				// The edit emptied the flow mapping: the block goes with it, as an emptied block-style one does.
+				emptied := e.path[:i+1]
+				out, pruned, err := removeEntry(text, frames, emptied)
+				return out, append([]string{strings.Join(emptied, ".")}, pruned...), err
 			}
 			lines, err := renderEntry(key, val, indent, keyNode.LineComment, text.cr)
 			if err != nil {
@@ -946,8 +958,6 @@ func pruneContainer(s *Spec, path string) {
 		s.Execution = nil
 	case SpecFieldMedia:
 		s.Media = nil
-	case SpecFieldDefaults:
-		s.Defaults = nil
 	case SpecFieldMemory:
 		s.Memory = nil
 	}

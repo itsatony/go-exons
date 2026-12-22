@@ -767,7 +767,7 @@
         "mosaic": {
           "type": "string",
           "description": "The default mosaic, one full @org/name without a version. It follows the mosaic's current version.",
-          "pattern": "^@[^\\s/@]+/[^\\s/@]+$",
+          "pattern": "^@[!-.0-?A-~]+/[!-.0-?A-~]+$",
           "maxLength": 256
         }
       }

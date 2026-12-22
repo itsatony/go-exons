@@ -351,7 +351,8 @@ Metadata describes agent behavior beyond prompts. These fields live at the YAML 
 
 | Field | Allowed On | Purpose |
 |---|---|---|
-| `memory` | skill, agent | Scope, auto-recall, auto-record, read scopes |
+| `memory` | skill, agent | Scope, auto-recall, auto-record, read scopes; `enabled: false` switches memory off |
+| `defaults` | agent | What a consumer uses when a request names nothing: `mosaic`, one full `@org/name` |
 | `dispatch` | agent | Trigger keywords, description, cost limits |
 | `verifications` | all | Test cases with expected tool calls and outputs |
 | `registry` | skill, agent | Namespace, origin (internal/external/unknown), version |

@@ -15,14 +15,20 @@ type DefaultsConfig struct {
 	// Mosaic is the default mosaic as one full `@org/name`. It carries no version: like every unpinned
 	// reference it follows the mosaic's current version.
 	Mosaic string `yaml:"mosaic,omitempty" json:"mosaic,omitempty"`
+
+	// Unknown holds every other key of the block, so an export of a stored document loses nothing. A writer is
+	// refused (ValidateDefaults): the block is closed, as the schema says.
+	Unknown map[string]any `yaml:",inline" json:"-"`
 }
 
-// MaxDefaultMosaicLen bounds defaults.mosaic, in bytes.
+// MaxDefaultMosaicLen bounds defaults.mosaic. The pattern admits ASCII only, so characters and bytes agree.
 const MaxDefaultMosaicLen = 256
 
-// DefaultMosaicPattern is the shape of defaults.mosaic: `@org/name`, no whitespace, no version suffix. The
-// slug alphabet itself is the registry's (go-exons#1). schema/exons.schema.json states the same pattern.
-const DefaultMosaicPattern = `^@[^\s/@]+/[^\s/@]+$`
+// DefaultMosaicPattern is the shape of defaults.mosaic: `@org/name` in printable ASCII with no space, no second `@`
+// (a version suffix) and no second `/`. The slug alphabet itself is the registry's (go-exons#1). ⚠ The classes are
+// spelled as ranges, never `\s`: schema/exons.schema.json states the same pattern and a JavaScript validator's `\s`
+// covers characters Go's does not, so one side would accept what the other refuses.
+const DefaultMosaicPattern = `^@[!-.0-?A-~]+/[!-.0-?A-~]+$`
 
 var defaultMosaicRegex = regexp.MustCompile(DefaultMosaicPattern)
 
@@ -31,8 +37,11 @@ func (d *DefaultsConfig) Clone() *DefaultsConfig {
 	if d == nil {
 		return nil
 	}
-	c := *d
-	return &c
+	c := &DefaultsConfig{Mosaic: d.Mosaic}
+	if d.Unknown != nil {
+		c.Unknown = deepCopyMap(d.Unknown)
+	}
+	return c
 }
 
 // DefaultMosaic returns the declared default mosaic, or "" when the document declares none.
@@ -51,6 +60,9 @@ func (s *Spec) ValidateDefaults() error {
 	}
 	if s.EffectiveType() != DocumentTypeAgent {
 		return NewSpecValidationError(ErrMsgDefaultsAgentOnly, s.Name)
+	}
+	if len(s.Defaults.Unknown) > 0 {
+		return NewSpecValidationError(ErrMsgDefaultsUnknownKey, s.Name)
 	}
 	m := s.Defaults.Mosaic
 	if len(m) > MaxDefaultMosaicLen || !defaultMosaicRegex.MatchString(m) {

@@ -59,6 +59,9 @@ func TestDefaultsAreAWritersRule(t *testing.T) {
 		"outer space":    {"agent", `defaults: {mosaic: " @acme/notes"}`, ErrMsgDefaultMosaicInvalid},
 		"trailing line":  {"agent", `defaults: {mosaic: "@acme/notes\n"}`, ErrMsgDefaultMosaicInvalid},
 		"too long":       {"agent", `defaults: {mosaic: "` + long + `"}`, ErrMsgDefaultMosaicInvalid},
+		"no-break space": {"agent", "defaults: {mosaic: \"@a\u00a0b/c\"}", ErrMsgDefaultMosaicInvalid},
+		"vertical tab":   {"agent", `defaults: {mosaic: "@a\vb/c"}`, ErrMsgDefaultMosaicInvalid},
+		"unknown key":    {"agent", `defaults: {mosaic: "@acme/notes", tone: x}`, ErrMsgDefaultsUnknownKey},
 		"on a skill":     {"skill", `defaults: {mosaic: "@acme/notes"}`, ErrMsgDefaultsAgentOnly},
 		"on a prompt":    {"prompt", `defaults: {mosaic: "@acme/notes"}`, ErrMsgDefaultsAgentOnly},
 		"memory enabled": {"agent", "memory: {enabled: true}", ErrMsgMemoryEnabledOffOnly},
@@ -92,6 +95,28 @@ func TestPatchDefaultsAndMemory(t *testing.T) {
 	kept, err := PatchSource([]byte("---\nname: doc\ndescription: d\ntype: agent\nmemory:\n  scope: notes\n  enabled: false\n---\nb\n"), SetMemoryEnabled(nil))
 	require.NoError(t, err)
 	assert.Contains(t, string(kept), "scope: notes")
+
+	// Flow style, the shape the README shows: set, replace, and remove with the emptied block.
+	flow := []byte("---\nname: doc\ndescription: d\ntype: agent\nmemory: {enabled: false}\ndefaults: {mosaic: \"@acme/notes\"}\n---\nb\n")
+	moved, err := PatchSource(flow, SetDefaultMosaic("@acme/other"))
+	require.NoError(t, err)
+	assert.Contains(t, string(moved), "defaults: {mosaic: '@acme/other'}")
+	bare, err := PatchSource(flow, SetDefaultMosaic(""), SetMemoryEnabled(nil))
+	require.NoError(t, err)
+	assert.Equal(t, "---\nname: doc\ndescription: d\ntype: agent\n---\nb\n", string(bare))
+	// A block the writer refuses can be repaired, and nothing else is lost on export.
+	odd := []byte("---\nname: doc\ndescription: d\ntype: agent\ndefaults: {tone: x}\n---\nb\n")
+	oddSpec, err := Parse(odd)
+	require.NoError(t, err)
+	exported, err := oddSpec.ExportFull()
+	require.NoError(t, err)
+	assert.Contains(t, string(exported), "tone: x")
+	repaired, err := PatchSource(odd, SetDefaultMosaic(""))
+	require.NoError(t, err)
+	assert.NotContains(t, string(repaired), "defaults")
+	engine, err := PatchSource([]byte("---\nname: doc\ndescription: d\ntype: agent\nmedia: {image: {provider: p, model: m}}\n---\nb\n"), SetMediaModel(MediaFieldImage, &MediaModelRef{Provider: "y", Model: "m"}))
+	require.NoError(t, err)
+	assert.Contains(t, string(engine), `"y"`)
 
 	_, err = PatchSource(src, SetMemoryEnabled(&on))
 	require.ErrorContains(t, err, ErrMsgMemoryEnabledOffOnly)
