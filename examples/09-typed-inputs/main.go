@@ -99,9 +99,15 @@ func main() {
 	// ---------------------------------------------------------------------
 	// Validation runs BEFORE the render.
 	// ---------------------------------------------------------------------
-	spec := tmpl.Spec()
+	// Validate through the TEMPLATE, not tmpl.Spec(): the Spec knows this document's own frontmatter
+	// alone, so a required input a parent declares would be missed. Its error means the extends chain
+	// could not be walked, so the verdict would be partial.
 	section("Validating an empty binding")
-	for _, verr := range spec.ValidateInputBinding(map[string]any{}) {
+	refusals, err := tmpl.ValidateInputBinding(map[string]any{})
+	if err != nil {
+		log.Fatalf("the declared contract is incomplete: %v", err)
+	}
+	for _, verr := range refusals {
 		fmt.Printf("  refused: %v\n", verr)
 	}
 
@@ -111,10 +117,14 @@ func main() {
 		"sources":  []string{"logs", "pager"},
 	}
 	section("Validating a real binding")
-	if errs := spec.ValidateInputBinding(values); len(errs) == 0 {
+	refusals, err = tmpl.ValidateInputBinding(values)
+	if err != nil {
+		log.Fatalf("the declared contract is incomplete: %v", err)
+	}
+	if len(refusals) == 0 {
 		fmt.Println("  accepted")
 	} else {
-		for _, verr := range errs {
+		for _, verr := range refusals {
 			fmt.Printf("  refused: %v\n", verr)
 		}
 	}
@@ -126,7 +136,7 @@ func main() {
 	// ---------------------------------------------------------------------
 	section("Rendered with values bound")
 	output, err := tmpl.Execute(ctx, map[string]any{
-		exons.ContextKeyInput: spec.BindInputs(values),
+		exons.ContextKeyInput: tmpl.Spec().BindInputs(values),
 	})
 	if err != nil {
 		log.Fatalf("render failed: %v", err)
