@@ -1,4 +1,4 @@
-.PHONY: test lint cover build clean check fmt fmt-check vet ci-check ci-local tidy-check
+.PHONY: test lint cover build clean check fmt fmt-check vet ci-check ci-local tidy-check examples-check
 
 # Minimum statement coverage for the module, enforced by ci-local.
 #
@@ -75,7 +75,7 @@ check: fmt vet lint test
 
 # The local gate. Kept as close as possible to .github/workflows/ci.yml, and non-mutating
 # throughout so that a green run here means the same thing a green run in CI does.
-ci-local: build vet fmt-check tidy-check lint
+ci-local: build vet fmt-check tidy-check examples-check lint
 	@echo "==> tests (race) + coverage floor $(COVERAGE_THRESHOLD)%"
 	@go test -race -coverprofile=coverage.out ./...
 	@total=$$(go tool cover -func=coverage.out | awk '/^total:/ {gsub(/%/,"",$$3); print $$3}'); \
@@ -83,6 +83,14 @@ ci-local: build vet fmt-check tidy-check lint
 	awk -v t="$$total" -v f="$(COVERAGE_THRESHOLD)" \
 		'BEGIN { if (t+0 < f+0) { printf "ERROR: coverage %.1f%% is below the %s%% floor\n", t, f; exit 1 } }'
 	@echo "==> ci-local PASSED"
+
+# Build and vet every example. Each is its own module, so `./...` never sees it: all nine had stopped
+# compiling (a go.sum entry missing since a dependency was added) and no gate said so.
+examples-check:
+	@for d in examples/*/; do \
+		[ -f "$$d/go.mod" ] || continue; \
+		(cd "$$d" && go vet -mod=readonly . && go build -mod=readonly -o /dev/null .) || { echo "ERROR: $$d does not build (go mod tidy there?)"; exit 1; }; \
+	done; echo "OK: every example builds"
 
 # Validate CI workflows reference only existing paths
 ci-check:
