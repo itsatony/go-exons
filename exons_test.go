@@ -1527,6 +1527,7 @@ func TestKnownSpecFields_MatchesSpecStruct(t *testing.T) {
 		Speech:            &SpeechConfig{Voice: "sage"},
 		Media:             &MediaConfig{Image: &MediaModelRef{Provider: "openai", Model: "gpt-image-2"}},
 		Realtime:          &RealtimeConfig{Provider: "openai", Model: "gpt-realtime-2.1"},
+		Defaults:          &DefaultsConfig{Mosaic: "@vai/notes"},
 		Requirements:      &SpecRequirements{MCP: []MCPRequirement{{Capability: "dns-management"}}},
 		RecommendedAgents: []string{"@vai/mary"},
 		DisplayName:       "Test Doc",

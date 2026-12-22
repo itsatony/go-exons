@@ -59,6 +59,9 @@ const (
 	// schemaStricterFallbacks: an execution.fallbacks entry must name a non-blank provider and model, and the
 	// list holds at most 8 — stated by the schema, checked in Go by ValidateStrict only (v0.46.1, aigentverse#580).
 	schemaStricterFallbacks = "schema-stricter: execution.fallbacks entries and length are checked by ValidateStrict, not Parse"
+	// schemaStricterDefaults: defaults: is agents-only and names one full @org/name, and memory.enabled is false
+	// only — stated by the schema, checked in Go by ValidateStrict only (v0.48.0, aigentverse#670, go-exons#24).
+	schemaStricterDefaults = "schema-stricter: defaults and memory.enabled are checked by ValidateStrict, not Parse"
 )
 
 // divergenceDirection is which instrument is the stricter one for a reason.
@@ -86,17 +89,18 @@ var divergenceVocabulary = map[string]divergenceDirection{
 	schemaStricterToolLists:  schemaStricter,
 	schemaStricterEngineRefs: schemaStricter,
 	schemaStricterFallbacks:  schemaStricter,
+	schemaStricterDefaults:   schemaStricter,
 }
 
 // Corpus floors. The corpus is hand-listed, so its size is the thing a careless
-// edit shrinks; each floor is the count at v0.47.0 (raised with the resource tools rows; v0.46.1 with the execution.fallbacks rows; v0.45.0 with the resource binding rows; v0.44.0 with the bare-string option rows; v0.43.0 with the speech rows; v0.42.0 with the media/realtime rows; v0.40.0 raised from v0.33.0's with the resource_modes and allow-list rows; v0.33.0 raised v0.31.0's with the
+// edit shrinks; each floor is the count at v0.48.0 (raised with the defaults rows; v0.47.0 with the resource tools rows; v0.46.1 with the execution.fallbacks rows; v0.45.0 with the resource binding rows; v0.44.0 with the bare-string option rows; v0.43.0 with the speech rows; v0.42.0 with the media/realtime rows; v0.40.0 raised from v0.33.0's with the resource_modes and allow-list rows; v0.33.0 raised v0.31.0's with the
 // requirements.environment rows) and is lowered only with a reason. Every declared reason must also be exercised by at least one row
 // (TestSchemaAndParserAgree's reverse axis), or the vocabulary holds dead entries.
 const (
-	agreementCorpusFloor         = 157
-	agreementAgreeRowsFloor      = 113
+	agreementCorpusFloor         = 167
+	agreementAgreeRowsFloor      = 116
 	agreementParserStricterFloor = 5
-	agreementSchemaStricterFloor = 39
+	agreementSchemaStricterFloor = 46
 )
 
 // agreementCase is one document and the verdict EACH instrument must return for it.
@@ -206,6 +210,18 @@ func agreementCorpus() []agreementCase {
 		diverge("execution fallback blank provider", agent("execution:\n  model: m\n  fallbacks:\n    - {provider: \" \", model: q}\n"), false, true, schemaStricterFallbacks),
 		diverge("execution fallbacks over eight", agent("execution:\n  model: m\n  fallbacks:\n"+strings.Repeat("    - {provider: p, model: q}\n", 9)), false, true, schemaStricterFallbacks),
 		diverge("execution fallback unknown key", agent("execution:\n  model: m\n  fallbacks:\n    - {provider: vllm, model: q, weight: 2}\n"), false, true, schemaStricterClosed),
+		// --- defaults.mosaic and memory.enabled (v0.48.0, aigentverse#670, go-exons#24).
+		agree("defaults mosaic", agent("defaults: {mosaic: \"@acme/notes\"}\n"), true),
+		agree("defaults not a mapping", agent("defaults: \"@acme/notes\"\n"), false),
+		agree("memory enabled false", agent("memory: {enabled: false}\n"), true),
+		diverge("defaults empty mapping", agent("defaults: {}\n"), false, true, schemaStricterDefaults),
+		diverge("defaults mosaic bare name", agent("defaults: {mosaic: notes}\n"), false, true, schemaStricterDefaults),
+		diverge("defaults mosaic with a version", agent("defaults: {mosaic: \"@acme/notes@1.0.0\"}\n"), false, true, schemaStricterDefaults),
+		diverge("defaults on a skill", skill("defaults: {mosaic: \"@acme/notes\"}\n"), false, true, schemaStricterDefaults),
+		diverge("defaults on a prompt", prompt("defaults: {mosaic: \"@acme/notes\"}\n"), false, true, schemaStricterDefaults),
+		diverge("defaults unknown key", agent("defaults: {mosaic: \"@acme/notes\", tone: x}\n"), false, true, schemaStricterClosed),
+		diverge("memory enabled true", agent("memory: {enabled: true}\n"), false, true, schemaStricterDefaults),
+
 		// --- media / realtime engine defaults (v0.42.0, go-exons#20).
 		agree("media all three sub-blocks", agent("media:\n  image: {provider: openai, model: gpt-image-2}\n  video: {provider: google, model: veo-3}\n  audio: {provider: elevenlabs, model: music-v1, voice: rachel}\n"), true),
 		agree("media empty mapping", agent("media: {}\n"), true),

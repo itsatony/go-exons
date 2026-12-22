@@ -153,6 +153,7 @@ var knownSpecFields = map[string]bool{
 	SpecFieldSpeech:            true,
 	SpecFieldMedia:             true,
 	SpecFieldRealtime:          true,
+	SpecFieldDefaults:          true,
 	SpecFieldRequirements:      true,
 }
 
@@ -300,6 +301,9 @@ func (s *Spec) buildSerializeMap(opts *SerializeOptions) map[string]any {
 		}
 		if s.Realtime != nil {
 			m[SpecFieldRealtime] = s.Realtime
+		}
+		if s.Defaults != nil {
+			m[SpecFieldDefaults] = s.Defaults
 		}
 		// ⚠ REQUIREMENTS IS EMITTED HERE BECAUSE IT NEVER WAS. See
 		// SpecFieldRequirements: a typed field that no export writes is a value

@@ -133,6 +133,9 @@
     "realtime": {
       "$ref": "#/$defs/RealtimeConfig"
     },
+    "defaults": {
+      "$ref": "#/$defs/DefaultsConfig"
+    },
     "transcription": {
       "$ref": "#/$defs/TranscriptionConfig"
     }
@@ -158,6 +161,7 @@
           "memory": false,
           "dispatch": false,
           "registry": false,
+          "defaults": false,
           "requirements": {
             "properties": {
               "environment": false,
@@ -177,7 +181,8 @@
       "then": {
         "properties": {
           "skills": { "maxItems": 0 },
-          "dispatch": false
+          "dispatch": false,
+          "defaults": false
         }
       }
     }
@@ -753,11 +758,29 @@
         }
       }
     },
+    "DefaultsConfig": {
+      "type": "object",
+      "description": "What a consumer uses with this agent when a request names nothing itself. Agents only. A statement by the author, never a permission: the consumer checks that the person of the run may read what it names. Checked in Go by Spec.ValidateStrict, not by Parse.",
+      "additionalProperties": false,
+      "required": ["mosaic"],
+      "properties": {
+        "mosaic": {
+          "type": "string",
+          "description": "The default mosaic, one full @org/name without a version. It follows the mosaic's current version.",
+          "pattern": "^@[!-.0-?A-~]+/[!-.0-?A-~]+$",
+          "maxLength": 256
+        }
+      }
+    },
     "MemorySpec": {
       "type": "object",
       "description": "Configures agent memory behavior. go-exons stores this declaration; memory implementation is the consumer's responsibility.",
       "additionalProperties": false,
       "properties": {
+        "enabled": {
+          "const": false,
+          "description": "Off switch: false means this agent never uses memory. Only false is allowed, so a definition can never override a person's own opt-out."
+        },
         "scope": {
           "type": "string",
           "description": "Primary namespace for memory isolation.",

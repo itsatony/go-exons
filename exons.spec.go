@@ -124,6 +124,11 @@ type Spec struct {
 	// the two. v0.42.0 (go-exons#20).
 	Realtime *RealtimeConfig `yaml:"realtime,omitempty" json:"realtime,omitempty"`
 
+	// Defaults names what a consumer uses with this agent when a request names
+	// nothing itself: today its default mosaic. See DefaultsConfig. v0.48.0
+	// (vAudience/aigentverse#670).
+	Defaults *DefaultsConfig `yaml:"defaults,omitempty" json:"defaults,omitempty"`
+
 	// Extensions — catch-all for unknown YAML keys
 	Extensions map[string]any `yaml:",inline" json:"extensions,omitempty"`
 
@@ -368,7 +373,8 @@ func (s *Spec) Validate() error {
 // v0.42.0, the media/realtime engine blocks (MediaConfig.Validate, RealtimeConfig.Validate
 // — a present block names a non-empty provider and model) and, since v0.43.0, the same rule for
 // speech: (SpeechConfig.Validate) and, since v0.46.1, execution.fallbacks
-// (execution.Config.ValidateFallbacks).
+// (execution.Config.ValidateFallbacks) and, since v0.48.0, defaults: and memory.enabled (ValidateDefaults,
+// MemorySpec.ValidateEnabled).
 //
 // ⛔ Parse stays tolerant on purpose (v0.40.0 review H3): a reader that refused a stored document
 // over a duplicate allow entry would lose an agent that works, on nothing more than a library bump.
@@ -393,6 +399,13 @@ func (s *Spec) ValidateStrict() error {
 	}
 	// v0.43.0: the same rule for speech:, which until then was checked by nothing in Go.
 	if err := s.Speech.Validate(); err != nil {
+		return err
+	}
+	// v0.48.0: defaults: (agents only, one full @org/name) and memory.enabled (false only).
+	if err := s.ValidateDefaults(); err != nil {
+		return err
+	}
+	if err := s.Memory.ValidateEnabled(); err != nil {
 		return err
 	}
 	// v0.46.1: execution.fallbacks — a primary to fall back from, non-blank unique entries, at
@@ -565,6 +578,7 @@ func (s *Spec) Clone() *Spec {
 	clone.Speech = s.Speech.Clone()
 	clone.Media = s.Media.Clone()
 	clone.Realtime = s.Realtime.Clone()
+	clone.Defaults = s.Defaults.Clone()
 
 	// Clone extensions
 	if s.Extensions != nil {
@@ -617,7 +631,7 @@ func (s *Spec) IsAgentSkillsCompatible() bool {
 		len(s.Skills) == 0 && s.Tools == nil && s.Constraints == nil && len(s.Messages) == 0 &&
 		len(s.Credentials) == 0 && s.Credential == "" &&
 		s.Memory == nil && s.Dispatch == nil && len(s.Verifications) == 0 &&
-		s.Registry == nil && s.Safety == nil
+		s.Registry == nil && s.Safety == nil && s.Defaults == nil
 }
 
 // HasMetadata returns true if this Spec has any metadata fields set
