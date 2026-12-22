@@ -11,6 +11,11 @@ func validateRegexPattern(pattern string) error {
 // MemorySpec configures agent memory behavior.
 // go-exons stores this declaration; memory implementation is the consumer's job.
 type MemorySpec struct {
+	// Enabled is the author's OFF switch: false means this agent never uses memory. Absent means the
+	// document says nothing. ⚠ OFF ONLY: a consumer must never read true as "on", because that would
+	// override a person's own opt-out; ValidateStrict refuses true. v0.48.0 (go-exons#24).
+	Enabled *bool `yaml:"enabled,omitempty" json:"enabled,omitempty"`
+
 	// Scope is the primary namespace for memory isolation.
 	Scope string `yaml:"scope,omitempty" json:"scope,omitempty"`
 
@@ -30,6 +35,21 @@ func (m *MemorySpec) HasMemory() bool {
 		return false
 	}
 	return m.Scope != ""
+}
+
+// IsDisabled reports whether the author switched memory off. A nil block, an absent key and a stored
+// `true` all answer false: only an explicit false says anything.
+func (m *MemorySpec) IsDisabled() bool {
+	return m != nil && m.Enabled != nil && !*m.Enabled
+}
+
+// ValidateEnabled refuses memory.enabled: true. A writer's rule (Spec.ValidateStrict), never Parse's:
+// before v0.48.0 the key was ignored, so a stored document may carry it.
+func (m *MemorySpec) ValidateEnabled() error {
+	if m != nil && m.Enabled != nil && *m.Enabled {
+		return NewMetadataValidationError(ErrMsgMemoryEnabledOffOnly, MemoryFieldEnabled)
+	}
+	return nil
 }
 
 // GetAutoRecall returns the auto_recall value and whether it was explicitly set.
@@ -72,6 +92,10 @@ func (m *MemorySpec) Clone() *MemorySpec {
 	}
 	clone := &MemorySpec{
 		Scope: m.Scope,
+	}
+	if m.Enabled != nil {
+		v := *m.Enabled
+		clone.Enabled = &v
 	}
 	if m.AutoRecall != nil {
 		v := *m.AutoRecall

@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-23
+
+vAudience/aigentverse#670 (owner, 2026-12-22: an agent gets a standard mosaic) and go-exons#24.
+
+### Added
+
+- **`defaults.mosaic`** — `Spec.Defaults *DefaultsConfig`, read through `Spec.DefaultMosaic()`: the mosaic a consumer
+  uses with this agent when a request names none. One full `@org/name`, no version, agents only. It is the author's
+  statement, not a permission: the consumer checks that the person of the run may read the mosaic.
+- **`memory.enabled`** — `MemorySpec.Enabled *bool`, read through `MemorySpec.IsDisabled()`. `false` = this agent never
+  uses memory. `true` is refused, so no definition can override a person's own opt-out.
+- `PatchSource` edits `SetDefaultMosaic(ref)` and `SetMemoryEnabled(*bool)`; schema `DefaultsConfig`, agreement rows.
+
+### Compatibility
+
+Both rules are the writer's (`Spec.ValidateStrict`), never `Parse`'s: `defaults:` used to land in `Spec.Extensions` and
+`memory.enabled` was ignored, so a stored document carrying either still loads. A `defaults:` that is not a mapping no
+longer parses. **A consumer that reads `Extensions["defaults"]` must read `Spec.Defaults` instead.** An older reader
+ignores both keys: it runs without the default mosaic, and with memory.
+
 ## [0.47.0] - 2026-12-13
 
 vAudience/aigentverse#625 (owner ruling 2026-12-12: the agent editor picks single tools of a connector). A connector

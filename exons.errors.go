@@ -314,7 +314,12 @@ const (
 	ErrMsgPromptNoEnvironment = "prompt type does not support requirements.environment (valid on skill and agent)"
 
 	// requirements.resource_modes validation messages (v0.40.0, vAudience/atlas#803).
-	ErrMsgMediaKindInvalid     = "media key must be one of: image, video, audio"
+	ErrMsgMediaKindInvalid = "media key must be one of: image, video, audio"
+
+	// v0.48.0 (vAudience/aigentverse#670, go-exons#24)
+	ErrMsgDefaultsAgentOnly    = "defaults is for agents only"
+	ErrMsgDefaultMosaicInvalid = "defaults.mosaic must be one full reference, @org/name, without a version"
+	ErrMsgMemoryEnabledOffOnly = "memory.enabled may only be false: a definition can switch memory off, never on"
 	ErrMsgResourceModeKindForm = "requirements.resource_modes key must be a resource kind: a lowercase token (a letter, then letters, digits, '_', '.' or '-')"
 	ErrMsgResourceModeInvalid  = "requirements.resource_modes value must be: all, listed or none"
 	// ErrMsgResourceModeWithEntries names the contradiction (a need the mode forbids) and the ways out.

@@ -533,6 +533,12 @@ const (
 	// AND emitted by buildSerializeMap — the SpecFieldRequirements trap below.
 	SpecFieldMedia    = "media"
 	SpecFieldRealtime = "realtime"
+	// SpecFieldDefaults names what an agent uses when a request names nothing (v0.48.0, aigentverse#670).
+	SpecFieldDefaults = "defaults"
+	// DefaultsFieldMosaic is the default mosaic's key inside defaults:.
+	DefaultsFieldMosaic = "mosaic"
+	// MemoryFieldEnabled is memory.enabled, the author's off switch (v0.48.0, go-exons#24).
+	MemoryFieldEnabled = "enabled"
 
 	// SpecFieldRequirements names the block Spec.Requirements decodes.
 	//

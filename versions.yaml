@@ -1,7 +1,10 @@
 manifest_version: "1.0"
 project:
   name: go-exons
-  version: 0.47.0
+  version: 0.48.0
+# v0.48.0 (vAudience/aigentverse#670, go-exons#24): defaults.mosaic - an agent's default mosaic, one full @org/name
+# without a version; memory.enabled - the author's off switch, false only. Both judged by ValidateStrict, never Parse
+# (stored documents keep loading); SetDefaultMosaic / SetMemoryEnabled PatchSource edits; schema DefaultsConfig.
 # v0.47.0 (vAudience/aigentverse#625): requirements.resources[].tools []string - narrows a kind:mcp_server resource to
 # some of the server's tools; nil = every tool (as before), [] refused, other kinds refused, entries non-empty/unique/
 # <=512 runes, <=512 entries; Clone copies it; schema + agreement rows. Older readers ignore the key (connector wide).

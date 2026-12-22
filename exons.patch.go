@@ -199,6 +199,50 @@ func SetDisplayName(name string) SourceEdit {
 	}
 }
 
+// SetDefaultMosaic sets defaults.mosaic to ref, one full `@org/name`; "" REMOVES the key (and defaults:
+// itself when that empties it). A wrong shape, or a document that is not an agent, is refused on the RESULT
+// (Spec.ValidateStrict). v0.48.0 (vAudience/aigentverse#670).
+func SetDefaultMosaic(ref string) SourceEdit {
+	return SourceEdit{
+		path: []string{SpecFieldDefaults, DefaultsFieldMosaic}, value: ref, remove: ref == "",
+		apply: func(s *Spec) {
+			if s.Defaults == nil {
+				if ref == "" {
+					return
+				}
+				s.Defaults = &DefaultsConfig{}
+			}
+			s.Defaults.Mosaic = ref
+		},
+	}
+}
+
+// SetMemoryEnabled sets memory.enabled; nil REMOVES the key (and memory: itself when that empties it).
+// Only false is accepted: true is refused on the RESULT (Spec.ValidateStrict). v0.48.0 (go-exons#24).
+func SetMemoryEnabled(enabled *bool) SourceEdit {
+	var cp *bool
+	if enabled != nil {
+		v := *enabled
+		cp = &v
+	}
+	e := SourceEdit{
+		path: []string{SpecFieldMemory, MemoryFieldEnabled}, remove: cp == nil,
+		apply: func(s *Spec) {
+			if s.Memory == nil {
+				if cp == nil {
+					return
+				}
+				s.Memory = &MemorySpec{}
+			}
+			s.Memory.Enabled = cp
+		},
+	}
+	if cp != nil {
+		e.value = *cp
+	}
+	return e
+}
+
 // SetMediaModel sets media.<kind> — kind is MediaFieldImage, MediaFieldVideo or MediaFieldAudio —
 // to ref, replacing the whole sub-block. nil REMOVES the key (and media: itself when that empties
 // it). Any other kind is refused. A ref with a blank provider or model is refused on the RESULT
@@ -902,6 +946,10 @@ func pruneContainer(s *Spec, path string) {
 		s.Execution = nil
 	case SpecFieldMedia:
 		s.Media = nil
+	case SpecFieldDefaults:
+		s.Defaults = nil
+	case SpecFieldMemory:
+		s.Memory = nil
 	}
 }
 
