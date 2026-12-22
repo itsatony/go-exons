@@ -532,7 +532,8 @@ anthropic, _ := exec.ProviderFormat("anthropic")
 gemini, _ := exec.ProviderFormat("gemini")
 ```
 
-`ProviderFormat` serializes for the providers `execution.SerializedProviders()` returns: `openai`, `anthropic`, `google`, `gemini`, `vertex`, `vllm`, `azure`, `mistral`, `cohere`. The set is not a validity list: `provider` is an open string, resolved by the executor.
+`ProviderFormat` recognizes these provider names: `openai`, `anthropic`, `google`, `gemini`, `vertex`, `vllm`, `azure`, `mistral`, and `cohere`.
+Use `execution.SerializedProviders()` to get this list. It does not restrict the `provider` field: the executor resolves that name against its own catalog.
 
 ### Model preference (`fallbacks`, v0.46.1)
 
