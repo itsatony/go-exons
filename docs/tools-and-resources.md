@@ -29,14 +29,14 @@ round trip):
 | `[]` | `none` | no tools at all |
 | `[a, b]` | `listed` | only `a` and `b` |
 
-`tools.allow` is the **only** place that narrows tools: two spellings for one fact is a document
+`tools.allow` is the **only** place that says how much of the whole tool surface an agent gets: two spellings for one fact is a document
 that can say both at once. `Spec.ToolMode()` therefore never reads `requirements.resource_modes`.
 
 Absent `tools.allow` cannot say whether the author *chose* every tool or never decided. Two
 consumers write that down as `requirements.resource_modes.tools: all`: aigentverse writes it when
 the author picks "every tool", and atlas reads it on an API run: an agent whose tools were never
 decided gets none there, a confirmed one gets every tool its caller may use (less the agent's
-`safety.deny_tools`). It is a **confirmation, not a narrowing**:
+`safety.deny_tools`; atlas has exceptions of its own, e.g. for its guide agent). It is a **confirmation, not a narrowing**:
 
 - write only `all`, and only while `tools.allow` is absent; beside a list, the list wins;
 - `none` is not a way to switch tools off: it parses, `ToolMode()` still says `all`, and a runtime
