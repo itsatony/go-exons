@@ -17,7 +17,8 @@ import "sort"
 // ⛔ ONE CATEGORY, ONE SPELLING. Tools did NOT gain a second
 // spelling — tools.allow already says all three things (absent = all, [] =
 // none, a list = listed), and Spec.ToolMode reads it. Two spellings for one
-// fact is how a runtime ends up enforcing one and displaying the other.
+// fact is how a runtime ends up enforcing one and displaying the other. A key
+// `tools: all` is the author's confirmation, never a narrowing (ToolMode).
 type ResourceMode string
 
 // The ResourceMode vocabulary. An unrecognised value is refused by Validate.
@@ -122,8 +123,10 @@ func (r *SpecRequirements) validateResourceModeVocabulary() error {
 // ToolMode returns how much of the tool surface this definition may use, read
 // from the ONE place that says it, tools.allow: absent (no tools block, or no
 // allow key) → ResourceModeAll; an explicit empty list → ResourceModeNone; a
-// non-empty list → ResourceModeListed. There is deliberately no
-// resource_modes-style key for tools (see ResourceMode). Safe on a nil spec.
+// non-empty list → ResourceModeListed. It never reads resource_modes: consumers
+// write resource_modes.tools: all as the author's confirmation that every tool
+// was CHOSEN, which narrows nothing (docs/tools-and-resources.md, go-exons#36).
+// Safe on a nil spec.
 func (s *Spec) ToolMode() ResourceMode {
 	if s == nil || s.Tools == nil || s.Tools.Allow == nil {
 		return ResourceModeAll
