@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `requirements.resource_modes.tools: all` is described as what aigentverse and atlas use it for: the author's
   confirmation that every tool was chosen. `tools.allow` stays the only narrowing and `Spec.ToolMode()` never reads the
   key; `TestToolModeNeverReadsResourceModes` pins it (go-exons#36). No behaviour change.
+- The published schema described `requirements.resource_modes` wrongly: a kind without a key is `all` even when entries
+  of it stand beside it, and `all` beside entries is accepted. Only the two descriptions changed.
 
 ## [0.48.0] - 2026-12-23
 

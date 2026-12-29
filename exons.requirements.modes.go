@@ -17,7 +17,8 @@ import "sort"
 // ⛔ ONE CATEGORY, ONE SPELLING. Tools did NOT gain a second
 // spelling — tools.allow already says all three things (absent = all, [] =
 // none, a list = listed), and Spec.ToolMode reads it. Two spellings for one
-// fact is how a runtime ends up enforcing one and displaying the other.
+// fact is how a runtime ends up enforcing one and displaying the other. A key
+// `tools: all` is the author's confirmation, never a narrowing (ToolMode).
 type ResourceMode string
 
 // The ResourceMode vocabulary. An unrecognised value is refused by Validate.

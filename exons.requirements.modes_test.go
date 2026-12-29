@@ -133,6 +133,8 @@ func TestToolModeNeverReadsResourceModes(t *testing.T) {
 		assert.Equal(t, tc.want, spec.ToolMode(), "%q with %s", tc.tools, tc.mode)
 		assert.Equal(t, ResourceMode(tc.mode), spec.Requirements.ResourceMode("tools"), "the author's note is kept")
 	}
+	_, err := Parse(modesDoc("agent", "requirements:\n  resource_modes:\n    tools: listed\n"))
+	require.ErrorContains(t, err, ErrMsgResourceModeListedEmpty)
 }
 
 func TestToolsConfig_ValidateAllowLists(t *testing.T) {

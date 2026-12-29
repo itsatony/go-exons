@@ -12,7 +12,7 @@ list while a UI displays another.
 | `tools.allow` | Allow-list over the tool names offered **from every source** (inline functions, MCP servers, tools a runtime adds itself) | No | The runtime, by exact name match | **Narrowing** only — never adds a tool |
 | `requirements.mcp[]` | An **abstract MCP capability** the definition needs (`dns-management`), with a logical credential ref and scope | No | A router maps the capability to a concrete server at runtime | **Declaration of need** (portable; adds nothing by itself) |
 | `requirements.resources[]` with `kind: mcp_server` (or any kind) | A **logical resource** the definition needs (`ref: crm-tools`, `kind: mcp_server`) | No — `://` is refused | A registry binds the ref to a concrete coordinate per workspace (e.g. aigentverse `/resource-bindings`) | **Declaration of need**; on `kind: mcp_server` its optional `tools` (v0.47.0) **narrows that one connector** |
-| `requirements.resource_modes.<kind>` (v0.40.0) | Per kind: `all`, `listed` or `none` | No | Read through `SpecRequirements.ResourceMode(kind)` | **Narrowing**: `listed` = only the resources entries of the kind, `none` = no resource of it; absent or `all` = unrestricted |
+| `requirements.resource_modes.<kind>` (v0.40.0) | Per kind: `all`, `listed` or `none` | No | Read through `SpecRequirements.ResourceMode(kind)` | **Narrowing**: `listed` = only the resources entries of the kind, `none` = no resource of it; absent or `all` = unrestricted. `tools: all` is a confirmation only (below) |
 
 ## The two narrowings, and why each has three answers
 
@@ -34,12 +34,14 @@ that can say both at once. `Spec.ToolMode()` therefore never reads `requirements
 
 Absent `tools.allow` cannot say whether the author *chose* every tool or never decided. Two
 consumers write that down as `requirements.resource_modes.tools: all`: aigentverse writes it when
-the author picks "every tool", and atlas offers an agent all tools on an API run only when it is
-there. It is a **confirmation, not a narrowing**:
+the author picks "every tool", and atlas reads it on an API run: an agent whose tools were never
+decided gets none there, a confirmed one gets every tool its caller may use (less the agent's
+`safety.deny_tools`). It is a **confirmation, not a narrowing**:
 
-- only `all` means anything, and only while `tools.allow` is absent; beside a list, the list wins;
-- go-exons treats `tools` like any other kind name, so `none` parses, but `ToolMode()` still says
-  `all`: to allow no tool, write `tools.allow: []`.
+- write only `all`, and only while `tools.allow` is absent; beside a list, the list wins;
+- `none` is not a way to switch tools off: it parses, `ToolMode()` still says `all`, and a runtime
+  may refuse the whole agent (atlas does). To allow no tool, write `tools.allow: []`;
+- `listed` is refused by `Parse` unless a resource of a kind named `tools` stands beside it.
 
 **Resources** could not. `requirements.resources` declares what the definition NEEDS, and that
 stays its whole meaning. The narrowing is a separate key, `requirements.resource_modes`, per kind:

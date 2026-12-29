@@ -350,7 +350,7 @@
         },
         "allow": {
           "type": "array",
-          "description": "Allowlist of tool names the agent may use, from EVERY source (inline functions, MCP servers, tools a runtime adds). Absent means no narrowing (mode all); an explicit empty list [] means NO tools (mode none); a list means only those (mode listed) — Spec.ToolMode reads it, and there is deliberately no second spelling. Names are compared verbatim: non-empty, unique, at most 512.",
+          "description": "Allowlist of tool names the agent may use, from EVERY source (inline functions, MCP servers, tools a runtime adds). Absent means no narrowing (mode all); an explicit empty list [] means NO tools (mode none); a list means only those (mode listed) — Spec.ToolMode reads it and nothing else narrows tools (requirements.resource_modes.tools: all only confirms that every tool was chosen). Names are compared verbatim: non-empty, unique, at most 512.",
           "maxItems": 512,
           "uniqueItems": true,
           "items": {
@@ -558,7 +558,7 @@
         },
         "resource_modes": {
           "type": "object",
-          "description": "Per resource kind: all (every resource of the kind), listed (only the resources entries of that kind) or none. An absent kind is derived: entries of the kind present means listed, otherwise all. The parser also refuses all/none beside entries of the same kind, and listed with no entry of it. Valid on skill and agent documents only.",
+          "description": "Per resource kind: all (every resource of the kind), listed (only the resources entries of that kind) or none. An absent kind is all, with or without entries of it: entries declare a need, they narrow nothing. The parser also refuses none beside entries of the same kind, and listed with no entry of it. Valid on skill and agent documents only.",
           "maxProperties": 256,
           "propertyNames": {
             "pattern": "^[a-z][a-z0-9_.-]*$",
