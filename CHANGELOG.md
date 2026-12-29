@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- `requirements.resource_modes.tools: all` is described as what aigentverse and atlas use it for: the author's
+  confirmation that every tool was chosen. `tools.allow` stays the only narrowing and `Spec.ToolMode()` never reads the
+  key; `TestToolModeNeverReadsResourceModes` pins it (go-exons#36). No behaviour change.
+
 ## [0.48.0] - 2026-12-23
 
 vAudience/aigentverse#670 (owner, 2026-12-22: an agent gets a standard mosaic) and go-exons#24.

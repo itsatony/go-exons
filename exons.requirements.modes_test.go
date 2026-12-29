@@ -116,6 +116,25 @@ func TestToolMode_DerivedFromAllow(t *testing.T) {
 	assert.Equal(t, ResourceModeNone, none.ToolMode())
 }
 
+// go-exons#36: consumers write resource_modes.tools: all as "every tool was chosen". It parses, and it never narrows or
+// widens: tools.allow alone decides, whatever stands under the key.
+func TestToolModeNeverReadsResourceModes(t *testing.T) {
+	for _, tc := range []struct {
+		tools, mode string
+		want        ResourceMode
+	}{
+		{"", "all", ResourceModeAll},
+		{"", "none", ResourceModeAll},
+		{"tools:\n  allow: [a]\n", "all", ResourceModeListed},
+		{"tools:\n  allow: []\n", "all", ResourceModeNone},
+	} {
+		spec, err := Parse(modesDoc("agent", tc.tools+"requirements:\n  resource_modes:\n    tools: "+tc.mode+"\n"))
+		require.NoError(t, err)
+		assert.Equal(t, tc.want, spec.ToolMode(), "%q with %s", tc.tools, tc.mode)
+		assert.Equal(t, ResourceMode(tc.mode), spec.Requirements.ResourceMode("tools"), "the author's note is kept")
+	}
+}
+
 func TestToolsConfig_ValidateAllowLists(t *testing.T) {
 	many := func(n int) []string {
 		out := make([]string, n)

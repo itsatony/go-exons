@@ -29,8 +29,17 @@ round trip):
 | `[]` | `none` | no tools at all |
 | `[a, b]` | `listed` | only `a` and `b` |
 
-There is deliberately **no** `resource_modes.tools` or any second spelling for tools: two
-spellings for one fact is a document that can say both at once.
+`tools.allow` is the **only** place that narrows tools: two spellings for one fact is a document
+that can say both at once. `Spec.ToolMode()` therefore never reads `requirements.resource_modes`.
+
+Absent `tools.allow` cannot say whether the author *chose* every tool or never decided. Two
+consumers write that down as `requirements.resource_modes.tools: all`: aigentverse writes it when
+the author picks "every tool", and atlas offers an agent all tools on an API run only when it is
+there. It is a **confirmation, not a narrowing**:
+
+- only `all` means anything, and only while `tools.allow` is absent; beside a list, the list wins;
+- go-exons treats `tools` like any other kind name, so `none` parses, but `ToolMode()` still says
+  `all`: to allow no tool, write `tools.allow: []`.
 
 **Resources** could not. `requirements.resources` declares what the definition NEEDS, and that
 stays its whole meaning. The narrowing is a separate key, `requirements.resource_modes`, per kind:
